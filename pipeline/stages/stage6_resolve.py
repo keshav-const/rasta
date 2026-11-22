@@ -168,7 +168,7 @@ def resolve_entity(
     if ex:
         match_id, match_type, confidence = ex["id"], "exact", 0.97
     else:
-        al = db.find_alias(conn, norm)
+        al = db.find_alias(conn, norm, dest_id)
         if al:
             match_id, match_type, confidence = al["canonical_entity_id"], "alias", 0.9
         else:

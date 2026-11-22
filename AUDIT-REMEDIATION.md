@@ -44,6 +44,31 @@ a **billing/entitlement** problem, not a data breach; CORS only bites browser-si
 
 ---
 
+## ✅ Implemented — 2026-11-22 (the concrete P1 fixes)
+
+All of the below are done, built and tested; see the fix notes in each section for detail.
+
+| ID | What shipped | Where |
+|----|--------------|-------|
+| 1.1 | CORS now allows `X-API-Key` + `Authorization` through preflight | `rasta-api/cmd/api/main.go` |
+| 1.3 | `computeTrust` clamps to `[0,1]` + guards `platforms==0`; regression test added | `rasta-api/internal/store/{store,store_test}.go` |
+| 1.2 | `FullEvidence` gate enforced: non-Pro callers get sources (receipts) but not the per-source `claims`/creator; `meta.full_evidence` flag added. Demo site can send `KHOJ_API_KEY` to stay full | `rasta-api/cmd/api/main.go`, `web/lib/khoj.ts` |
+| 1.4 | `find_alias` is destination-scoped (joins POI's `destination_id`); stage6 passes `dest_id` | `pipeline/db.py`, `pipeline/stages/stage6_resolve.py` |
+| 5.1 | Every Supabase read/write now checks `{ error }` and throws | `web/lib/billing.ts` |
+| 5.2 / 5.3 | Webhook idempotency (dedup on `x-razorpay-event-id`) + ordering (skip stale events); new `webhook_events` table | `web/.../razorpay/webhook/route.ts`, `web/lib/billing.ts`, `supabase/migrations/20261122120000_webhook_events.sql` |
+| 6.1 | Removed the literal dev admin password from the committed doc | `PROJECT_CONTEXT.md` |
+
+**Still P1, deferred (larger build):** **2.4 the AI evaluation framework** — a labelled set +
+precision/recall/F1 + resolution false-merge/split rates. This is the 1–2 week investment,
+not a quick fix; it's the next thing to schedule. Also deferred: **3.1/4.1 error-vs-empty**
+(P2) and the P2 tail (observability, honesty-relabel, integration/load tests).
+
+**One deploy action for the live demo:** set `KHOJ_API_KEY` (a pro/enterprise key) in the web
+env. Now that the evidence gate is enforced, an *anonymous* demo shows sources without the
+extracted `claims`; the key restores the full "What people say" facts on POI pages.
+
+---
+
 ## P0 — none that are true security breaches
 
 The audit's P0s (CORS, evidence gating) are real bugs but, given public data, they are

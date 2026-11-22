@@ -5,6 +5,16 @@
 
 const API_BASE = process.env.NEXT_PUBLIC_API_BASE ?? "https://khoj-ibli.onrender.com";
 
+// This module is server-only, so a key here is never shipped to the browser. The API
+// now gates full structured evidence (per-source claims) behind a Pro+ plan; set
+// KHOJ_API_KEY (a pro/enterprise key) in the web env so this demo — which dogfoods the
+// API — still shows the full "receipts" + claims. Unset -> the site gets the anonymous
+// view (sources without the extracted claim data), which is the correct public tier.
+function authHeaders(): Record<string, string> | undefined {
+  const key = process.env.KHOJ_API_KEY;
+  return key ? { "X-API-Key": key } : undefined;
+}
+
 export type Stats = { places: number; cities: number; sources: number; claims: number };
 
 export type City = {
@@ -61,7 +71,7 @@ type Envelope<T> = { data: T; meta?: Record<string, unknown> };
 
 async function api<T>(path: string, revalidate = 60): Promise<T | null> {
   try {
-    const r = await fetch(`${API_BASE}${path}`, { next: { revalidate } });
+    const r = await fetch(`${API_BASE}${path}`, { next: { revalidate }, headers: authHeaders() });
     if (!r.ok) return null;
     const j = (await r.json()) as Envelope<T>;
     return j.data;
@@ -73,7 +83,7 @@ async function api<T>(path: string, revalidate = 60): Promise<T | null> {
 /** Full envelope when the caller needs meta (e.g. total count for pagination). */
 async function apiEnvelope<T>(path: string, revalidate = 60): Promise<Envelope<T> | null> {
   try {
-    const r = await fetch(`${API_BASE}${path}`, { next: { revalidate } });
+    const r = await fetch(`${API_BASE}${path}`, { next: { revalidate }, headers: authHeaders() });
     if (!r.ok) return null;
     return (await r.json()) as Envelope<T>;
   } catch {

@@ -251,7 +251,8 @@ NEXT_PUBLIC_SUPABASE_ANON_KEY=<anon>
 ADMIN_PASSWORD=<admin console password — change from the dev default>
 ADMIN_SESSION_SECRET=<random 32+ byte hex, e.g. `openssl rand -hex 32`; changing it logs everyone out>
 ```
-Dev default password currently set locally: `rasta-admin-2026` — **change before deploying.**
+The admin password is set locally in the gitignored `.env` (`ADMIN_PASSWORD`) and is
+**never committed**. Rotate it before deploying and keep it only in the environment.
 
 ---
 

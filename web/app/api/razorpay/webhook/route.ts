@@ -1,5 +1,12 @@
 import { verifyWebhookSignature } from "@/lib/razorpay";
-import { applySubscriptionEvent } from "@/lib/billing";
+import { applySubscriptionEvent, claimWebhookEvent } from "@/lib/billing";
+
+function ack(note: string) {
+  return new Response(JSON.stringify({ received: true, note }), {
+    status: 200,
+    headers: { "content-type": "application/json" },
+  });
+}
 
 // Razorpay webhook — the SOURCE OF TRUTH for plan changes. The browser Checkout flow
 // only starts a subscription; this server-to-server callback is what actually flips a
@@ -24,6 +31,7 @@ export async function POST(req: Request) {
 
   let event: {
     event?: string;
+    created_at?: number;
     payload?: { subscription?: { entity?: { id?: string; status?: string; current_end?: number } } };
   };
   try {
@@ -33,9 +41,20 @@ export async function POST(req: Request) {
   }
 
   const sub = event.payload?.subscription?.entity;
+  // Razorpay's per-delivery event id — the idempotency key.
+  const eventId = req.headers.get("x-razorpay-event-id");
   // Only subscription.* events carry a subscription entity; ignore the rest.
   if (event.event?.startsWith("subscription.") && sub?.id && sub.status) {
     try {
+      // Idempotency + ordering: skip a delivery we've already applied, and skip one
+      // that's older than an event we already applied (so a retry/out-of-order
+      // delivery can't re-apply or regress the plan). No event id (shouldn't happen
+      // from Razorpay) -> best-effort apply.
+      if (eventId) {
+        const { fresh, isLatest } = await claimWebhookEvent(eventId, sub.id, event.created_at ?? null);
+        if (!fresh) return ack("duplicate");
+        if (!isLatest) return ack("stale");
+      }
       await applySubscriptionEvent(sub.id, sub.status, sub.current_end ?? null);
     } catch (e) {
       // Log and 500 so Razorpay retries, rather than silently dropping a plan change.
@@ -45,8 +64,5 @@ export async function POST(req: Request) {
   }
 
   // Acknowledge everything else so Razorpay doesn't retry events we don't act on.
-  return new Response(JSON.stringify({ received: true }), {
-    status: 200,
-    headers: { "content-type": "application/json" },
-  });
+  return ack("ok");
 }

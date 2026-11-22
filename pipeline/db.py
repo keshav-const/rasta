@@ -224,7 +224,29 @@ def list_pois_for_destination(
     ).fetchall()
 
 
-def find_alias(conn: psycopg.Connection, normalized_alias: str) -> dict[str, Any] | None:
+def find_alias(
+    conn: psycopg.Connection,
+    normalized_alias: str,
+    destination_id: str | None = None,
+) -> dict[str, Any] | None:
+    """Resolve an alias to its canonical entity. When a destination_id is given the
+    match is SCOPED to that destination, so a shared alias (e.g. "Lake Palace") in one
+    city can never resolve to another city's entity — mirroring the destination-scoped
+    exact-match path (find_poi_exact). A null destination_id keeps the old global
+    behaviour for any caller that genuinely wants a cross-destination lookup."""
+    if destination_id is not None:
+        return conn.execute(
+            """
+            select a.canonical_entity_id
+              from entity_aliases a
+              join points_of_interest p on p.id = a.canonical_entity_id
+             where a.normalized_alias = %s
+               and p.destination_id = %s
+               and p.is_active
+             limit 1
+            """,
+            (normalized_alias, destination_id),
+        ).fetchone()
     return conn.execute(
         "select canonical_entity_id from entity_aliases where normalized_alias=%s",
         (normalized_alias,),
