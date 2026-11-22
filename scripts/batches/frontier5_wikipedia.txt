@@ -1,0 +1,102 @@
+# Round-7 "frontier5" Wikipedia batch — LESS-EXPLORED / OFF-BEAT places, weighted SOUTH +
+# the island UTs (Lakshadweep, Andaman & Nicobar) + famous LOCAL MARKETS/BAZAARS. Fills the
+# thinly-extracted corners. Titles use suffixes where ambiguous. Dedup by source.
+# Run:  bash scripts/run_batch.sh wikipedia scripts/batches/frontier5_wikipedia.txt
+
+# --- Lakshadweep (island UT) ---
+Lakshadweep
+Agatti Island
+Bangaram
+Kavaratti
+Minicoy
+Kadmat Island
+Kalpeni
+Kiltan
+
+# --- Andaman & Nicobar (island UT) ---
+Andaman and Nicobar Islands
+Havelock Island
+Neil Island
+Ross Island, Andaman
+Baratang Island
+Little Andaman
+Diglipur
+Barren Island (Andaman)
+Mahatma Gandhi Marine National Park
+Chidiya Tapu
+
+# --- South: Andhra Pradesh / Telangana offbeat ---
+Araku Valley
+Lambasingi
+Horsley Hills
+Gandikota
+Belum Caves
+Lepakshi
+Papikondalu
+Ananthagiri Hills
+
+# --- South: Karnataka offbeat ---
+Kodagu
+Madikeri
+Talakaveri
+Agumbe
+Sakleshpur
+Kemmannugundi
+Murdeshwar
+Yana, Karnataka
+Kudremukh
+Gokarna, Karnataka
+Dandeli
+
+# --- South: Kerala offbeat ---
+Wayanad district
+Edakkal Caves
+Varkala
+Kumarakom
+Thekkady
+Bekal
+Muzhappilangad Beach
+Silent Valley National Park
+Athirappilly Falls
+Nelliyampathy
+
+# --- South: Tamil Nadu offbeat ---
+Chettinad
+Dhanushkodi
+Tharangambadi
+Pichavaram
+Yelagiri
+Hogenakkal Falls
+Courtallam
+Kodaikanal
+Kotagiri
+
+# --- North / NE offbeat ---
+Majuli
+Ziro
+Mechuka
+Dzukou Valley
+Khonoma
+Mawlynnong
+Dawki
+Nongriat
+Unakoti
+Spiti Valley
+Kalpa, Himachal Pradesh
+Chitkul
+Nako, Himachal Pradesh
+Tirthan Valley
+Jibhi
+Malana, India
+
+# --- famous local markets / bazaars ---
+Devaraja Market
+Laad Bazaar
+Ima Keithel
+Johari Bazaar
+New Market, Kolkata
+Crawford Market
+Chandni Chowk
+Russell Market
+Moore Market
+Sarojini Nagar

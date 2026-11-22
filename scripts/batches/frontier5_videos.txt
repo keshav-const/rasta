@@ -1,0 +1,27 @@
+# Round-7 "frontier5" video batch — YouTube, curated via yt-dlp ytsearch 2026-11-22.
+# Off-beat / less-explored: south deep cuts, island UTs, local markets. run.py dedups.
+# Run:  bash scripts/run_batch.sh video scripts/batches/frontier5_videos.txt
+https://youtu.be/uOmA_ZRkyvY
+https://youtu.be/9u_lb36FSac
+https://youtu.be/-HBmTgfGHo0
+https://youtu.be/pzJNP9bTNdo
+https://youtu.be/YnE4fJL0o50
+https://youtu.be/xTGp2CCNPd8
+https://youtu.be/Ico3t5jnJ_k
+https://youtu.be/8mSw4qtRKVg
+https://youtu.be/38XV68rayc0
+https://youtu.be/Ti5u3vTSB6Q
+https://youtu.be/W1BhE9d2MSw
+https://youtu.be/tmVIB-OlLAU
+https://youtu.be/WSFU0YuUZBs
+https://youtu.be/W-Y5o6W0u_o
+https://youtu.be/PSmkfAWVODU
+https://youtu.be/qYMLlByo0_Y
+https://youtu.be/ZNeZFmGvOxM
+https://youtu.be/uDEbd8129OM
+https://youtu.be/9saA43HZaE4
+https://youtu.be/nlMAIbEvwog
+https://youtu.be/b5IDumQ_kYk
+https://youtu.be/koLeDxVQp1Q
+https://youtu.be/fI0Qn5LTst4
+https://youtu.be/EcApFDKvkuI
