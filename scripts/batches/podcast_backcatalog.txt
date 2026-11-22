@@ -1,0 +1,15 @@
+# Podcast BACK-CATALOG mine — the point is DEPTH, not the latest episode. ingest_podcast
+# takes the most-recent N (PODCAST_LIMIT) per feed and skips already-ingested by audio URL,
+# so a higher limit reaches OLDER, never-ingested episodes. These feeds have big archives
+# (Musafir ~176, Incredible India ~199, Heritage ~11); we'd only taken ~2 each before.
+# Run (slow — local whisper, hours; cap each episode):
+#   PODCAST_LIMIT=12 PODCAST_MAX_MINUTES=45 bash scripts/run_batch.sh podcast scripts/batches/podcast_backcatalog.txt
+
+# The Musafir Stories — India travel, place-by-place (archive ~176).
+https://www.omnycontent.com/d/playlist/e0dce4b3-2eb8-48cb-822c-af1d00e03e20/64cf3a81-17df-40ec-990a-af4e00a92e51/f5b69943-5379-4176-a258-af4e00a92e72/podcast.rss
+
+# Incredible India Travel — social impact & culture tours (archive ~199).
+https://feeds.transistor.fm/incredible-india-travel
+
+# Heritage India Podcast — monuments, history, heritage sites (archive ~11).
+https://feeds.megaphone.fm/ISP9127950437
