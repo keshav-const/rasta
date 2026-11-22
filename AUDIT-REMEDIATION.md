@@ -52,7 +52,7 @@ All of the below are done, built and tested; see the fix notes in each section f
 |----|--------------|-------|
 | 1.1 | CORS now allows `X-API-Key` + `Authorization` through preflight | `rasta-api/cmd/api/main.go` |
 | 1.3 | `computeTrust` clamps to `[0,1]` + guards `platforms==0`; regression test added | `rasta-api/internal/store/{store,store_test}.go` |
-| 1.2 | `FullEvidence` gate enforced: non-Pro callers get sources (receipts) but not the per-source `claims`/creator; `meta.full_evidence` flag added. Demo site can send `KHOJ_API_KEY` to stay full | `rasta-api/cmd/api/main.go`, `web/lib/khoj.ts` |
+| 1.2 | `FullEvidence` gate enforced as a **teaser**: anon/free get every source (receipts) + the top source's `claims`; Pro gets all. `meta.full_evidence` flag added. Demo stays rich without a key; optional `KHOJ_API_KEY` unlocks all claims | `rasta-api/cmd/api/main.go`, `web/lib/khoj.ts` |
 | 1.4 | `find_alias` is destination-scoped (joins POI's `destination_id`); stage6 passes `dest_id` | `pipeline/db.py`, `pipeline/stages/stage6_resolve.py` |
 | 5.1 | Every Supabase read/write now checks `{ error }` and throws | `web/lib/billing.ts` |
 | 5.2 / 5.3 | Webhook idempotency (dedup on `x-razorpay-event-id`) + ordering (skip stale events); new `webhook_events` table | `web/.../razorpay/webhook/route.ts`, `web/lib/billing.ts`, `supabase/migrations/20261122120000_webhook_events.sql` |
@@ -63,9 +63,17 @@ precision/recall/F1 + resolution false-merge/split rates. This is the 1–2 week
 not a quick fix; it's the next thing to schedule. Also deferred: **3.1/4.1 error-vs-empty**
 (P2) and the P2 tail (observability, honesty-relabel, integration/load tests).
 
-**One deploy action for the live demo:** set `KHOJ_API_KEY` (a pro/enterprise key) in the web
-env. Now that the evidence gate is enforced, an *anonymous* demo shows sources without the
-extracted `claims`; the key restores the full "What people say" facts on POI pages.
+**Deploy note (optional):** the gate is a **teaser** — anonymous visitors see every source
+plus the top source's claims, so the demo looks good with **no key**. Setting `KHOJ_API_KEY`
+(a no-user key minted at `enterprise`, which the billing webhook never touches because it
+matches keys by `user_id`) is optional and just shows *every* source's claims on the demo.
+
+**Anti-abuse for anonymous (asked 2026-11-22):** no hard IP-ban was built — the existing
+per-IP rate limiter already covers it. Anonymous callers are bucketed by client IP
+(`ip:<addr>`, resolved via `middleware.RealIP`/X-Forwarded-For so it's correct behind
+Render) at **30/min + 200/day**, returning `429` over-limit. That's the right-sized
+anti-bulk-extraction control; a persistent ban list is heavier than warranted (and the
+real-world "IP block" is better offloaded to Cloudflare/edge if ever needed).
 
 ---
 

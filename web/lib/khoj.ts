@@ -6,10 +6,11 @@
 const API_BASE = process.env.NEXT_PUBLIC_API_BASE ?? "https://khoj-ibli.onrender.com";
 
 // This module is server-only, so a key here is never shipped to the browser. The API
-// now gates full structured evidence (per-source claims) behind a Pro+ plan; set
-// KHOJ_API_KEY (a pro/enterprise key) in the web env so this demo — which dogfoods the
-// API — still shows the full "receipts" + claims. Unset -> the site gets the anonymous
-// view (sources without the extracted claim data), which is the correct public tier.
+// gates the FULL claim set behind Pro+, but anonymous callers still get a teaser (every
+// source + the top source's claims), so the demo looks good WITHOUT a key. KHOJ_API_KEY
+// is therefore OPTIONAL: set it (a no-user key minted at `enterprise`, which billing
+// never touches) only if you want the demo to show every source's claims, not just the
+// top one's. Unset -> the correct public teaser view.
 function authHeaders(): Record<string, string> | undefined {
   const key = process.env.KHOJ_API_KEY;
   return key ? { "X-API-Key": key } : undefined;
