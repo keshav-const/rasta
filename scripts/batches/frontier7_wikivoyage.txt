@@ -1,0 +1,88 @@
+# Round-9 "frontier7" WIKIVOYAGE batch — the reliable holidify replacement (MediaWiki API,
+# never throttles, structured per-destination travel content; records as its own platform
+# 'wikivoyage' -> adds cross-platform corroboration). Broad India coverage.
+# Run (direct; run_batch's wikipedia mode hardcodes --site wikipedia):
+#   source .venv-mac/bin/activate; set LLM env; \
+#   python scripts/ingest_wikipedia.py --site wikivoyage $(grep -v '^#' thisfile)
+
+# --- metros & classic circuits ---
+Delhi
+Mumbai
+Kolkata
+Chennai
+Bangalore
+Hyderabad
+Jaipur
+Agra
+Varanasi
+Udaipur
+Jodhpur
+Jaisalmer
+Amritsar
+Rishikesh
+Pushkar
+Bikaner
+
+# --- south ---
+Mysore
+Hampi
+Madurai
+Thanjavur
+Kochi
+Thiruvananthapuram
+Alappuzha
+Munnar
+Thekkady
+Wayanad
+Pondicherry
+Mahabalipuram
+Kanyakumari
+Rameswaram
+Gokarna
+Mangalore
+Madikeri
+Chikmagalur
+Ooty
+Kodaikanal
+
+# --- west & central ---
+Ahmedabad
+Vadodara
+Bhuj
+Pune
+Nashik
+Aurangabad
+Khajuraho
+Gwalior
+Orchha
+Mandu
+Ujjain
+Indore
+
+# --- east & north-east ---
+Bhubaneswar
+Puri
+Konark
+Darjeeling
+Gangtok
+Guwahati
+Shillong
+Kaziranga
+Majuli
+Imphal
+Tawang
+Port Blair
+
+# --- north hills & pilgrimage ---
+Shimla
+Manali
+Dharamshala
+Dalhousie
+Nainital
+Mussoorie
+Haridwar
+Leh
+Srinagar
+Bodh Gaya
+Lucknow
+Chandigarh

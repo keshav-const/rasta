@@ -42,6 +42,11 @@ case "$MODE" in
   wikipedia)
     python scripts/ingest_wikipedia.py "${ITEMS[@]}" --site wikipedia
     ;;
+  wikivoyage)
+    # Wikivoyage = the reliable "blog" source (structured per-destination travel content,
+    # MediaWiki API so it never throttles; records as its own 'wikivoyage' platform).
+    python scripts/ingest_wikipedia.py "${ITEMS[@]}" --site wikivoyage
+    ;;
   blog)
     python scripts/ingest_blog.py "${ITEMS[@]}"
     ;;
