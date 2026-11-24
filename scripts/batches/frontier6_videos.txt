@@ -1,0 +1,31 @@
+# Round-8 "frontier6" video batch — YouTube, curated via yt-dlp ytsearch 2026-11-24.
+# Culture + clothing/textiles: weaves, embroidery, folk dance/ritual. run.py dedups.
+# Run:  bash scripts/run_batch.sh video scripts/batches/frontier6_videos.txt
+https://youtu.be/dGE9BrHXpy0
+https://youtu.be/COxJUmf1udI
+https://youtu.be/OU8KEVd6QGY
+https://youtu.be/SISVpHnEyaQ
+https://youtu.be/mpEsId8C5mk
+https://youtu.be/LHvclDNq5gs
+https://youtu.be/Fl4Z-_1jxTA
+https://youtu.be/yT-aXywFA0I
+https://youtu.be/AA7KIWLu3ao
+https://youtu.be/k0rl4_iThM0
+https://youtu.be/81X7mEZ-uVE
+https://youtu.be/nkynVhY1f-I
+https://youtu.be/uxm8m7XUCpc
+https://youtu.be/lkL8pt2ajk4
+https://youtu.be/hJxMEsCYKo8
+https://youtu.be/laSJk5VTFjg
+https://youtu.be/XEpWrWou9EE
+https://youtu.be/BALyat28VCc
+https://youtu.be/LNGZ1R8QjuY
+https://youtu.be/qUYWZXHL8JU
+https://youtu.be/j1vUm9wXOL0
+https://youtu.be/58bTZ406RM8
+https://youtu.be/kpsP9EoM8IA
+https://youtu.be/U6lejjvdZcg
+https://youtu.be/gxIL5sNRvZU
+https://youtu.be/hIn6GUNzMkw
+https://youtu.be/uzb6TuZlqu4
+https://youtu.be/iOt2Kbt65Fw

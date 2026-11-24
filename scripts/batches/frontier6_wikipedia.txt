@@ -1,0 +1,146 @@
+# Round-8 "frontier6" Wikipedia batch — CULTURE + CLOTHING/TEXTILES, deeper & broader
+# across India. Traditional attire, GI weaves & embroideries, regional dance/theatre/music,
+# and fairs not yet covered. Titles use suffixes where ambiguous. Dedup by source.
+# Run:  bash scripts/run_batch.sh wikipedia scripts/batches/frontier6_wikipedia.txt
+
+# --- traditional attire / garments ---
+Sari
+Dhoti
+Lungi
+Mundu
+Kurta
+Salwar kameez
+Churidar
+Patiala salwar
+Lehenga
+Gagra choli
+Anarkali (clothing)
+Sherwani
+Achkan
+Angarkha
+Nehru jacket
+Mekhela sador
+Mundum neriyathum
+Pattu pavadai
+Nauvari sari
+Pheran
+Phanek
+Puan
+Gamcha
+Angavastram
+Veshti
+
+# --- turbans & headgear ---
+Pagri (Indian turban)
+Dastar
+Puneri Pagadi
+Mysore Peta
+Rajasthani turban
+
+# --- GI weaves & sarees ---
+Banarasi sari
+Kanchipuram silk sari
+Paithani
+Patola
+Pochampally Saree
+Chanderi
+Maheshwari sari
+Sambalpuri Ikat
+Bomkai sari
+Baluchari sari
+Jamdani
+Tant sari
+Muga silk
+Pat silk
+Pashmina
+Ilkal saree
+Kota Doria
+Mysore silk
+Konrad sari
+
+# --- block-print, dyeing & embroidery crafts ---
+Phulkari
+Bandhani
+Leheria
+Kalamkari
+Ajrakh
+Kasuti
+Kutch embroidery
+Toda embroidery
+Kantha
+Chamba Rumal
+Zardozi
+Gota (embroidery)
+Bagh print
+Dabu print
+Sanganeri
+Bagru printing
+Sozni
+Aari embroidery
+Mata ni Pachedi
+
+# --- folk & classical dance ---
+Bihu dance
+Bhangra (dance)
+Giddha
+Garba (dance)
+Ghoomar
+Lavani
+Dollu Kunitha
+Kolattam
+Karakattam
+Oppana
+Theyyam
+Padayani
+Mudiyett
+Gotipua
+Mayurbhanj Chhau
+Seraikella Chhau
+Purulia Chhau
+Sattriya
+Cheraw dance
+Hojagiri
+Singhi Chham
+Yakshagana
+
+# --- folk theatre, music & oral traditions ---
+Burrakatha
+Villu Paatu
+Pandavani
+Powada
+Baul
+Nautanki
+Bhavai (theatre)
+Tamasha
+Jatra (theatre)
+Swang
+Pandvani
+Therukkoothu
+
+# --- fairs & regional festivals ---
+Sonepur Cattle Fair
+Nagaur Fair
+Baneshwar fair
+Gangaur
+Teej
+Chapchar Kut
+Wangala
+Sekrenyi
+Ambubachi Mela
+Jonbeel Mela
+Nongkrem dance
+Kharchi Puja
+Bihu
+Me-Dam-Me-Phi
+
+# --- a few more places for breadth ---
+Chettinad
+Majuli
+Kinnaur district
+Ziro Valley
+Mandu, Madhya Pradesh
+Orchha
+Shekhawati
+Bundi
+Chanderi
+Champaner
