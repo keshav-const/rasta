@@ -1,0 +1,63 @@
+# Round-10 "frontier8" WIKIVOYAGE batch — offbeat nature/wildlife destinations with
+# travel guides (MediaWiki API, never throttles; records as its own 'wikivoyage' platform
+# -> cross-platform corroboration). Theme: untouched tier-2/3 + parks/hill stations.
+# Run:  bash scripts/run_batch.sh wikivoyage scripts/batches/frontier8_wikivoyage.txt
+
+# --- wildlife destinations ---
+Bandipur
+Kanha National Park
+Bharatpur
+Dandeli
+Coorg
+Valparai
+
+# --- south & west offbeat ---
+Vagamon
+Badami
+Gandikota
+Gopalpur
+Chikmagalur
+Agumbe
+Sakleshpur
+Tarkarli
+
+# --- uttarakhand nature ---
+Chopta
+Munsiyari
+Kausani
+Binsar
+Auli
+Lansdowne
+Chakrata
+Mukteshwar
+
+# --- himachal offbeat ---
+Bir
+Tirthan Valley
+Kalpa
+Sangla
+Chitkul
+Tabo
+Kaza
+Khajjiar
+Chail
+Narkanda
+
+# --- north-east & sikkim/bengal hills ---
+Cherrapunji
+Dawki
+Khonoma
+Mon
+Mechuka
+Pelling
+Yuksom
+Lachung
+Ravangla
+Namchi
+Kalimpong
+Lava
+Mirik
+
+# --- odisha ---
+Chilika Lake
+Daringbadi

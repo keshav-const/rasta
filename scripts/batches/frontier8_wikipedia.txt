@@ -1,0 +1,106 @@
+# Round-10 "frontier8" WIKIPEDIA batch — WILDLIFE / NATURE / OFFBEAT, 2026-11-25.
+# Theme: second-tier national parks, wildlife & bird sanctuaries, NE/island parks,
+# biosphere lakes, and untouched nature towns NOT already in the graph (diffed against
+# the 44 nature slugs already present: Corbett/Kaziranga/Kanha/Gir/Periyar/Ranthambore/
+# Sariska/Tadoba/Panna/Satpura/Simlipal/Sundarbans/Bhitarkanika/Dudhwa/Hemis/Mudumalai/
+# Nagarhole/Silent-Valley are already in, so excluded here).
+# Run:  bash scripts/run_batch.sh wikipedia scripts/batches/frontier8_wikipedia.txt
+
+# --- national parks & tiger reserves (gaps) ---
+Bandipur National Park
+Pench National Park
+Manas National Park
+Namdapha National Park
+Keoladeo National Park
+Blackbuck National Park, Velavadar
+Indian Wild Ass Sanctuary
+Desert National Park
+Dachigam National Park
+Eravikulam National Park
+Parambikulam Tiger Reserve
+Kali Tiger Reserve
+Bhadra Wildlife Sanctuary
+Great Himalayan National Park
+Valley of Flowers National Park
+Khangchendzonga National Park
+Neora Valley National Park
+Buxa Tiger Reserve
+Gorumara National Park
+Jaldapara National Park
+Bhagwan Mahaveer Sanctuary and Mollem National Park
+Radhanagari Wildlife Sanctuary
+Bhimashankar Wildlife Sanctuary
+Melghat Tiger Reserve
+Nagzira Wildlife Sanctuary
+Navegaon National Park
+Kuno National Park
+Madhav National Park
+National Chambal Sanctuary
+Nameri National Park
+Dibru-Saikhowa National Park
+Valmiki National Park
+Betla National Park
+Satkosia Tiger Reserve
+Debrigarh Wildlife Sanctuary
+Kanger Valley National Park
+Achanakmar Tiger Reserve
+Pakke Tiger Reserve
+Kudremukh National Park
+Mukurthi National Park
+
+# --- bird & lake sanctuaries, wetlands ---
+Point Calimere Wildlife and Bird Sanctuary
+Vedanthangal Bird Sanctuary
+Ranganathittu Bird Sanctuary
+Nal Sarovar Bird Sanctuary
+Chilika Lake
+Pulicat Lake
+Loktak Lake
+Keibul Lamjao National Park
+
+# --- north-east & island parks ---
+Dampa Tiger Reserve
+Phawngpui National Park
+Ntangki National Park
+Balphakram National Park
+Nokrek National Park
+Sepahijala Wildlife Sanctuary
+Mouling National Park
+Anamudi Shola National Park
+Pampadum Shola National Park
+Someshwara Wildlife Sanctuary
+Sharavathi Wildlife Sanctuary
+
+# --- untouched nature towns & offbeat tier-2/3 ---
+Gandikota
+Lambasingi
+Lonar
+Kaas Plateau
+Amboli
+Tarkarli
+Malvan
+Chikhaldara
+Vagamon
+Nelliampathy
+Gavi, Kerala
+Daringbadi
+Chopta
+Tungnath
+Munsiyari
+Binsar
+Kausani
+Mukteshwar
+Chitrakote Falls
+Bir, Himachal Pradesh
+Tirthan Valley
+Jibhi
+Chitkul
+Kalpa
+Nako
+Khonoma
+Mechuka
+Longwa
+Dawki
+Nongriat
+Agumbe
+Sakleshpur

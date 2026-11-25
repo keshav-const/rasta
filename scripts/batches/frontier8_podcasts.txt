@@ -1,0 +1,9 @@
+# Round-10 "frontier8" PODCAST batch — travel/nature feeds, deeper back-catalog mine.
+# These are the India-travel feeds (best theme match for offbeat places/wildlife). We
+# already mined to limit ~28; run at a HIGHER limit to reach older un-ingested episodes
+# (ingest_podcast takes the LATEST N per feed + dedups by audio URL, so depth needs a
+# bigger N). Run:
+#   PODCAST_LIMIT=55 PODCAST_MAX_MINUTES=45 bash scripts/run_batch.sh podcast scripts/batches/frontier8_podcasts.txt
+https://feeds.transistor.fm/incredible-india-travel
+https://www.omnycontent.com/d/playlist/e0dce4b3-2eb8-48cb-822c-af1d00e03e20/64cf3a81-17df-40ec-990a-af4e00a92e51/f5b69943-5379-4176-a258-af4e00a92e72/podcast.rss
+https://feeds.megaphone.fm/ISP9127950437
