@@ -167,8 +167,13 @@ they're cheap.
   of "source-attributed, multi-source." This is wording, not re-engineering.
 - **3.1 / 4.1 error vs empty** (`web/lib/khoj.ts`): return a typed `{data|error}` (or throw)
   so pages can render an explicit "couldn't reach the API" state distinct from "no results."
-- **3.3 / 6.3 input validation**: `limit` is already clamped to `MaxPageSize`; add caps on
-  `q` length and validate `sort`/`type` against allow-lists; reject absurd `min_sources`.
+- ~~**3.3 / 6.3 input validation**~~ ✅ **DONE (2026-11-28)** — `validateQuery` runs first on
+  `/v1/places`, `/v1/cities`, `/v1/entities` and returns `400 invalid_parameter`: `sort`
+  allow-list, `q` length cap (120), enum filters length+charset-capped, numeric filters
+  bounded `[0,10000]`, `offset` ≤ 100000, `limit` ≥ 1. Defense-in-depth only — injection was
+  already impossible (all values are bound `$N` params). `cmd/api/validate_test.go` covers it;
+  ADR in `rasta-api/DECISIONS.md`. (NB: this is NOT the injection fix — injection was never
+  open; the whole SQL layer is parameterized by construction, see `store.go:242`.)
 - **3.6 observability**: structured JSON logs + request IDs through the middleware chain;
   emit latency; wire a basic `/metrics` or log-based p95.
 - **7.1 stats drift**: stop hand-writing counts in docs. Generate a `STATS.md` (or a badge)
