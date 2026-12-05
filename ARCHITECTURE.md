@@ -18,11 +18,12 @@ cuisines, folk sports, dances…), where **every claim cites its source**. The m
 — it's that each fact is backed by a real creator/source you can inspect ("receipts"), and that
 culture is modeled as a first-class citizen, not just restaurants and hotels.
 
-Numbers today: 8,136 active entities (~1,800 of them cultural — crafts, festivals, cuisines,
-dances, folk sports, art forms), 870 destinations, ~900 cities, 9,995 sourced claims, and 1,454
-sources across 4 platforms (Wikipedia 751, YouTube 409, blogs 267, podcasts 27). ~93% of physical
-places are geocoded, which powers the API's radius (`near`+`radius_km`) and bounding-box (`bbox`)
-map queries.
+Scale: a multi-platform cultural graph — tens of thousands of entities (a large share of them
+cultural: crafts, festivals, cuisines, dances, folk sports, art forms) across the whole of India,
+with physical places geocoded to power the API's radius (`near`+`radius_km`) and bounding-box
+(`bbox`) map queries. **Exact, current counts live in [STATS.md](STATS.md)** — a generated
+snapshot (`python scripts/report_stats.py`), the single source of truth so numbers here don't
+drift; `/v1/stats` reports the same headline live.
 
 ---
 

@@ -63,7 +63,7 @@ const CAPABILITIES = [
   {
     tag: "Cultural graph",
     title: "Not places-only",
-    body: "8,100+ entities across 870 destinations — festivals, dance, folk theatre, crafts, cuisines, dishes and traditional sports are first-class types, not tags.",
+    body: "12,000+ entities across 1,290+ destinations — festivals, dance, folk theatre, crafts, cuisines, dishes and traditional sports are first-class types, not tags.",
   },
   {
     tag: "Geo + maps",

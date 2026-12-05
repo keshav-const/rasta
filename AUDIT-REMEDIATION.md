@@ -32,7 +32,7 @@ Repos: `ts` (pipeline + Next.js consumer/portal, this repo) · `rasta-api` (Go A
 | 5.2 | Razorpay webhook has no idempotency / event-id dedup | ✅ TRUE | P1 | S |
 | 5.3 | Webhook has no ordering / timestamp guard | ✅ TRUE | P1 | S |
 | 6.1 | Dev admin password committed in `PROJECT_CONTEXT.md` | ✅ TRUE | P1 | XS |
-| 7.1 | Stats drift across docs (hand-maintained counts) | 🟡 PARTIAL — /v1/stats now counts only resolved sources (2026-12-05); STATS.md generator still TODO | P2 | M |
+| 7.1 | Stats drift across docs (hand-maintained counts) | ✅ DONE (2026-12-05) — /v1/stats counts resolved sources only; `scripts/report_stats.py` generates canonical STATS.md; docs link to it | P2 | M |
 | 7.2 | `pipeline-spec.md` still describes old NCR MVP | ✅ TRUE | P2 | M |
 | 8.x | No integration / e2e / load tests | ✅ TRUE | P2 | L |
 | 3.6 | No structured logging / request IDs / p95 | ✅ TRUE | P2 | M |
@@ -176,11 +176,13 @@ they're cheap.
   open; the whole SQL layer is parameterized by construction, see `store.go:242`.)
 - **3.6 observability**: structured JSON logs + request IDs through the middleware chain;
   emit latency; wire a basic `/metrics` or log-based p95.
-- **7.1 stats drift**: DONE (endpoint half, 2026-12-05) — `/v1/stats` now counts only
+- **7.1 stats drift**: DONE (2026-12-05). (1) Endpoint half — `/v1/stats` counts only
   `status='resolved'` sources, so `failed`/`gated`/`transcript_fetched` rows no longer inflate
-  the public provenance number (see rasta-api `DECISIONS.md`). STILL TODO (docs half): stop
-  hand-writing counts in docs — generate a `STATS.md` (or a badge) from a
-  `scripts/report_stats.py` the pipeline runs; docs link to it.
+  the public provenance number (see rasta-api `DECISIONS.md`). (2) Docs half — `scripts/report_stats.py`
+  generates `STATS.md` (headline + by-type + by-platform + source funnel), read live from
+  Postgres with a "generated, do not edit" banner; `ARCHITECTURE.md`, `PROJECT_CONTEXT.md` and
+  `pipeline-spec.md` now link to STATS.md instead of restating counts, and the stale 8,136/870/1,454
+  figures are gone. Regenerate after each consolidation.
 - **7.2 pipeline-spec**: rewrite `pipeline-spec.md` to the current all-India multi-domain
   pipeline (remove NCR/YouTube-only MVP body, not just the header note).
 - **8.x testing**: add DB-backed integration tests (testcontainers or a seeded test DB) for

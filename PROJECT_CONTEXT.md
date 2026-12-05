@@ -59,12 +59,13 @@ Framing note: it is a **travel-graph aggregator**, not "creator recommendations.
 | Web — public site | ✅ built (design-polished) |
 | Web — admin console | ✅ built + **password-gated auth** (see §12) |
 
-**Data as of 2026-11-16 (India-wide):** **8,136** active entities (~1,800 of them cultural —
-poi 6,195 · cultural 1,048 · cuisine 344 · dish 269 · activity 136 · festival 92 · sport 26 ·
-craft 15 · performing_art 9 · art_form 2), **870** destinations, **~900** cities, **9,995** sourced
-claims, ~93% of physical places geocoded, across **1,454 sources** on **4 platforms**
-(Wikipedia 751 · YouTube 409 · blogs 267 · podcasts 27) + 24 states enriched with official
-tourist-visit stats. These are the live `/v1/stats` headline counts — query the DB for exact.
+**Data (India-wide):** a multi-platform cultural graph — active entities across 5 source
+platforms (Wikipedia, YouTube, blogs, podcasts, Wikivoyage), with cultural entities modeled as
+first-class types (poi · cultural · cuisine · dish · activity · festival · sport · craft ·
+performing_art · art_form) and most physical places geocoded, plus 24 states enriched with
+official tourist-visit stats. **Exact, current counts live in [STATS.md](STATS.md)** — generated
+by `python scripts/report_stats.py` (the single source of truth; don't hand-copy numbers here).
+`/v1/stats` reports the same headline (resolved sources only) live from the DB.
 
 - Sources are ingested in batches (Wikipedia by theme/category, blog listicles, YouTube
   discovery, podcasts) then consolidated with `resolve.py → score.py → geocode_pois.py`.
