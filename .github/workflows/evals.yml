@@ -1,0 +1,33 @@
+name: evals
+
+# Audit 2.4 — the pipeline eval suite gates every push/PR. This runs the
+# DETERMINISTIC evals only (resolution dedup, scoring/trust sanity, gate threshold
+# logic): no DB, no LLM, no secrets. The opt-in `--llm` gate confusion matrix is run
+# locally against a real model, not here.
+on:
+  push:
+    paths:
+      - "evals/**"
+      - "pipeline/normalize.py"
+      - "pipeline/stages/stage3_gate.py"
+      - "pipeline/stages/stage6_resolve.py"
+      - "pipeline/stages/stage8_score.py"
+      - ".github/workflows/evals.yml"
+  pull_request:
+    paths:
+      - "evals/**"
+      - "pipeline/**"
+  workflow_dispatch:
+
+jobs:
+  evals:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - name: Install slim eval deps
+        run: pip install -r evals/requirements-eval.txt
+      - name: Run deterministic eval suite
+        run: python evals/run_evals.py -v

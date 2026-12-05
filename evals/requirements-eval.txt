@@ -1,0 +1,8 @@
+# Slim deps for the DETERMINISTIC eval suite (evals/run_evals.py, no --llm).
+# The eval import path touches pipeline.normalize / stage3 / stage6 / stage8, whose
+# transitive imports need only these three — NOT faster-whisper / yt-dlp / etc. from
+# the full requirements.txt. Keeps CI fast. The --llm gate run additionally needs a
+# reachable LLM endpoint (LLM_API_KEY), which CI does not provide.
+python-dotenv>=1.0
+psycopg[binary]>=3.2
+requests>=2.32

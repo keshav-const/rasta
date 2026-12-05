@@ -23,7 +23,7 @@ Repos: `ts` (pipeline + Next.js consumer/portal, this repo) · `rasta-api` (Go A
 | 2.1 | `_merge` can combine same-named distinct entities | ⚠️ NARROWER (within-source only) | P2 | S |
 | 2.2 | LLM fallback records configured model, not actual | ✅ TRUE | P2 | S |
 | 2.3 | Shallow extraction output validation | ✅ TRUE | P2 | M |
-| 2.4 | No AI evaluation framework (precision/recall/F1) | ✅ TRUE | **P1 for positioning** | L |
+| 2.4 | No AI evaluation framework (precision/recall/F1) | ✅ DONE (2026-12-05) — `evals/` suite: resolution dedup (0 false-merge invariant), scoring/trust sanity, gate confusion matrix; deterministic CI gate + opt-in LLM run | **P1 for positioning** | L |
 | 2.6 / 6.4 | No prompt-injection hardening on source text | ✅ TRUE | P2 | S |
 | 2.7 / 2.8 | "Trust" ≠ truth; "freshness" ≠ currently-true | ✅ FAIR (labeling) | P2 | S |
 | 3.1 / 4.1 | API errors render as "empty results" | ✅ TRUE | P2 | S |
@@ -58,10 +58,19 @@ All of the below are done, built and tested; see the fix notes in each section f
 | 5.2 / 5.3 | Webhook idempotency (dedup on `x-razorpay-event-id`) + ordering (skip stale events); new `webhook_events` table | `web/.../razorpay/webhook/route.ts`, `web/lib/billing.ts`, `supabase/migrations/20261122120000_webhook_events.sql` |
 | 6.1 | Removed the literal dev admin password from the committed doc | `PROJECT_CONTEXT.md` |
 
-**Still P1, deferred (larger build):** **2.4 the AI evaluation framework** — a labelled set +
-precision/recall/F1 + resolution false-merge/split rates. This is the 1–2 week investment,
-not a quick fix; it's the next thing to schedule. Also deferred: **3.1/4.1 error-vs-empty**
-(P2) and the P2 tail (observability, honesty-relabel, integration/load tests).
+**2.4 the AI evaluation framework — DONE (2026-12-05).** Built `evals/` against the real
+pipeline functions (not reimplementations): (1) **resolution/dedup** — labeled same/different
+name pairs through `normalize`+`similarity`+live thresholds; hard invariant is **zero false
+auto-merges**, plus ≥65% same-pair catch by string (rest are alias-table cases); (2)
+**scoring/trust sanity** — property checks on `stage8_score.score_poi` (monotonic in
+corroboration, clamped, recency/sentiment/depth ordering, malformed-claim safety) + the
+`computeTrust` invariants; (3) **gate** — `decide()` threshold logic (free) + the real
+`classify()` confusion matrix under `--llm` (currently 12/12 = 1.0 accuracy). `run_evals.py`
+is the one entrypoint (non-zero exit on regression); `.github/workflows/evals.yml` runs the
+deterministic suite on every push/PR with slim deps (no DB/LLM/secrets). See `evals/README.md`.
+Deliberately out of scope for now (needs hand-labeled gold transcripts): extraction
+precision/recall — tracked as a follow-up. Still deferred: **3.1/4.1 error-vs-empty** (P2) and
+the P2 tail (observability, honesty-relabel, integration/load tests).
 
 **Deploy note (optional):** the gate is a **teaser** — anonymous visitors see every source
 plus the top source's claims, so the demo looks good with **no key**. Setting `KHOJ_API_KEY`

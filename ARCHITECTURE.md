@@ -172,6 +172,27 @@ pass, which safely holds one connection because it does no network/LLM work in b
 
 ---
 
+## 8b. Quality evals (`evals/`)
+
+The pipeline is graded, not trusted. `evals/` is a lightweight harness over the **real**
+pipeline functions (no reimplementations) covering the three dimensions that silently
+corrupt a provenance graph if they drift:
+
+- **resolution/dedup** — labeled same/different name pairs run through the live
+  `normalize`+`similarity`+threshold matcher. Hard invariant: **zero false auto-merges**
+  (no two distinct real places ever auto-collapse). It also measures same-pair catch rate,
+  surfacing the cases only the alias table (not string similarity) can resolve.
+- **scoring/trust sanity** — property checks on `stage8_score.score_poi` (more corroboration
+  never lowers a score, scores stay in `[0,1]`, fresher/recommended/deeper evidence ranks up,
+  malformed claims don't crash) plus the `computeTrust` invariants. Invariants, not golden
+  numbers, so re-tuning weights doesn't produce false failures.
+- **gate** — the deterministic `decide()` thresholds always, and the real LLM `classify()` as
+  an accept/reject confusion matrix under `--llm`.
+
+`python evals/run_evals.py` runs the free deterministic suite (no DB, no LLM) and exits
+non-zero on any regression; `.github/workflows/evals.yml` makes it a CI gate on every push/PR.
+`--llm` adds the gate classifier run. See `evals/README.md`.
+
 ## 9. How the data reaches the API
 
 They share **one Supabase Postgres database**. The pipeline writes `points_of_interest`,

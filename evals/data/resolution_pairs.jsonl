@@ -1,0 +1,20 @@
+{"a": "Hawa Mahal", "b": "Hawa Mahal, Jaipur", "gold": "same", "note": "same place, trailing city"}
+{"a": "Qutub Minar", "b": "Qutb Minar", "gold": "same", "note": "common transliteration variant"}
+{"a": "Karim's", "b": "Karims Restaurant", "gold": "same", "note": "possessive + suffix"}
+{"a": "Amber Fort", "b": "Amer Fort", "gold": "same", "note": "Amber/Amer spelling"}
+{"a": "The Gateway of India", "b": "Gateway of India", "gold": "same", "note": "leading 'the'"}
+{"a": "Charminar", "b": "Char Minar", "gold": "same", "note": "spacing variant"}
+{"a": "Sabarmati Ashram", "b": "Sabarmati Aashram", "gold": "same", "note": "double-vowel transliteration"}
+{"a": "Vidhana Soudha", "b": "Vidhan Soudha", "gold": "same", "note": "minor spelling"}
+{"a": "Howrah Bridge", "b": "Rabindra Setu", "gold": "same", "note": "true alias with NO string overlap - similarity CANNOT catch this; needs the alias table. Documents the known limit."}
+{"a": "Meenakshi Amman Temple", "b": "Sri Meenakshi Temple", "gold": "same", "note": "honorific + reordering, harder"}
+{"a": "Hawa Mahal", "b": "Jal Mahal", "gold": "different", "note": "both '...Mahal' in Jaipur - over-merge trap"}
+{"a": "City Palace", "b": "City Park", "gold": "different", "note": "one-token swap"}
+{"a": "Lake Pichola", "b": "Lake Palace", "gold": "different", "note": "shared 'Lake' prefix"}
+{"a": "Elephanta Caves", "b": "Ellora Caves", "gold": "different", "note": "classic similar-name different-place trap"}
+{"a": "Golden Temple", "b": "Golden Fort", "gold": "different", "note": "shared 'Golden' prefix"}
+{"a": "Dal Lake", "b": "Dal Bazaar", "gold": "different", "note": "shared 'Dal' prefix"}
+{"a": "Red Fort", "b": "Red Hills", "gold": "different", "note": "shared 'Red' prefix"}
+{"a": "Sun Temple Konark", "b": "Sun Temple Modhera", "gold": "different", "note": "same type, different place anchor"}
+{"a": "Victoria Memorial", "b": "Victoria Terminus", "gold": "different", "note": "shared 'Victoria', different landmark"}
+{"a": "Taj Mahal", "b": "Taj Lake Palace", "gold": "different", "note": "'Taj' brand/name collision"}
