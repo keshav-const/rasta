@@ -32,12 +32,28 @@ export async function readDevSession(): Promise<DevSession | null> {
   return { sub: p.sub, email: p.email };
 }
 
-/** Public auth client (anon key) — used for signInWithPassword. Account creation
- *  uses the service-role admin client (lib/supabase.ts) instead. */
+/** Anon auth client — used for signInWithPassword. Account creation uses the
+ *  service-role admin client (lib/supabase.ts) instead.
+ *
+ *  The anon key is read from SUPABASE_ANON_KEY (preferred) with the legacy
+ *  NEXT_PUBLIC_SUPABASE_ANON_KEY as a fallback. It MUST be a non-public name:
+ *  this client only ever runs server-side, and a NEXT_PUBLIC_ var marked
+ *  "Sensitive" in Vercel is withheld from the build-time inline and resolves to
+ *  undefined at runtime — which silently breaks every sign-in. A plain runtime
+ *  env var sidesteps that entirely. */
+function anonKey(): string {
+  const k = process.env.SUPABASE_ANON_KEY || process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY;
+  if (!k) {
+    throw new Error(
+      "SUPABASE_ANON_KEY is not set (needed for password login). Set it in the " +
+        "environment — do NOT use a NEXT_PUBLIC_ name marked Sensitive.",
+    );
+  }
+  return k;
+}
+
 export function supabaseAuthClient() {
-  return createClient(
-    process.env.SUPABASE_URL!,
-    process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!,
-    { auth: { persistSession: false, autoRefreshToken: false } }
-  );
+  return createClient(process.env.SUPABASE_URL!, anonKey(), {
+    auth: { persistSession: false, autoRefreshToken: false },
+  });
 }

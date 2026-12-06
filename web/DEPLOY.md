@@ -15,7 +15,7 @@ folder goes to Vercel.
 |---|---|---|
 | `SUPABASE_URL` | ✅ | Supabase project URL |
 | `SUPABASE_SERVICE_ROLE_KEY` | ✅ | service-role key — server-only; powers signup + key create/list + usage reads |
-| `NEXT_PUBLIC_SUPABASE_ANON_KEY` | ✅ | anon key — used for password login |
+| `SUPABASE_ANON_KEY` | ✅ | anon key — used for password login. **Must NOT be a `NEXT_PUBLIC_` name**: this is read server-side only, and a `NEXT_PUBLIC_` var marked "Sensitive" in Vercel is withheld from the build-time inline → resolves to `undefined` → every login fails. Legacy `NEXT_PUBLIC_SUPABASE_ANON_KEY` is still read as a fallback. |
 | `ADMIN_SESSION_SECRET` | ✅ | strong random string; signs the `dev_session` cookie (HMAC). Must be set and stable, or login/signup throw. |
 | `NEXT_PUBLIC_API_BASE` | ⬜ recommended | `https://khoj-ibli.onrender.com` (the live API). Has a default, but set it explicitly. |
 

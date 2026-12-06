@@ -57,6 +57,10 @@ export async function login(formData: FormData) {
   const password = String(formData.get("password") ?? "");
   const { data, error } = await supabaseAuthClient().auth.signInWithPassword({ email, password });
   if (error || !data.user) {
+    // Keep the USER-facing message generic (no account enumeration), but log the
+    // REAL cause server-side — a config error ("Invalid API key") looks identical
+    // to a bad password to the user, and silently masking it cost real debug time.
+    console.error("dev login failed:", error?.status, error?.message);
     redirect("/developers/login?error=1");
   }
   await startSession(data.user.id, email);

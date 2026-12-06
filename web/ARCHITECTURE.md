@@ -292,7 +292,7 @@ web/
 | Var | Used by | Purpose |
 |---|---|---|
 | `SUPABASE_URL`, `SUPABASE_SERVICE_ROLE_KEY` | `supabaseAdmin()` | account + key writes (bypasses RLS) |
-| `NEXT_PUBLIC_SUPABASE_ANON_KEY` | `supabaseAuthClient()` | password login (public key) |
+| `SUPABASE_ANON_KEY` (fallback `NEXT_PUBLIC_SUPABASE_ANON_KEY`) | `supabaseAuthClient()` | password login — server-only; non-public name so a Sensitive-marked var isn't withheld from the build inline |
 | `ADMIN_SESSION_SECRET` | `devauth.ts` | HMAC signing of the `dev_session` cookie |
 | `NEXT_PUBLIC_API_BASE` | `KeyManager` | base URL in the sample `curl` (default `https://khoj-ibli.onrender.com`) |
 
