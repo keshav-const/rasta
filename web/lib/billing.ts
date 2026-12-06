@@ -1,6 +1,6 @@
 import "server-only";
 import { supabaseAdmin } from "./supabase";
-import type { PlanId } from "./plans";
+import { ONE_TIME_DAYS, type PlanId } from "./plans";
 
 // Billing state lives in the `subscriptions` table; the ENFORCED plan is the `plan`
 // column on a user's api_keys (which the Go API reads per-request). So "applying" a
@@ -8,10 +8,18 @@ import type { PlanId } from "./plans";
 
 const ACTIVE = new Set(["active", "authenticated", "charged"]);
 
-/** The user's current effective plan: 'pro'/'enterprise' if they have an active
- *  subscription, else 'free'. */
-export async function getUserPlan(userId: string): Promise<PlanId> {
-  const { data, error } = await supabaseAdmin()
+/** A user's effective billing state: the plan plus, for a one-time purchase, when it
+ *  lapses (null = recurring subscription or free, no expiry). */
+export type PlanState = { plan: PlanId; expiresAt: string | null };
+
+/** The user's current effective plan + expiry. Pro if EITHER an active recurring
+ *  subscription (no expiry) OR a paid one-time purchase that hasn't lapsed yet. Checked
+ *  in that order so a subscription (ongoing) wins over a one-time grant. */
+export async function getUserPlanState(userId: string): Promise<PlanState> {
+  const admin = supabaseAdmin();
+
+  // 1. active recurring subscription -> pro, no expiry (lifetime managed by webhooks)
+  const { data: subs, error: subErr } = await admin
     .from("subscriptions")
     .select("plan,status")
     .eq("user_id", userId)
@@ -20,18 +28,98 @@ export async function getUserPlan(userId: string): Promise<PlanId> {
     .limit(1);
   // Never silently fall through to "free" on a DB error — that would downgrade a
   // paying user's view. Surface it so the caller can retry / show an error.
-  if (error) throw error;
-  const row = data?.[0];
-  return (row?.plan as PlanId) ?? "free";
+  if (subErr) throw subErr;
+  if (subs?.[0]) return { plan: (subs[0].plan as PlanId) ?? "pro", expiresAt: null };
+
+  // 2. else: a paid one-time purchase still within its window -> pro until expires_at
+  const { data: pays, error: payErr } = await admin
+    .from("payments")
+    .select("plan,expires_at")
+    .eq("user_id", userId)
+    .eq("status", "paid")
+    .gt("expires_at", new Date().toISOString())
+    .order("expires_at", { ascending: false })
+    .limit(1);
+  if (payErr) throw payErr;
+  if (pays?.[0]) return { plan: (pays[0].plan as PlanId) ?? "pro", expiresAt: pays[0].expires_at as string };
+
+  return { plan: "free", expiresAt: null };
 }
 
-/** Stamp every one of a user's keys with a plan — this is what actually changes what
- *  the API enforces. Called from the webhook on activate/cancel. */
-export async function applyPlanToKeys(userId: string, plan: PlanId): Promise<void> {
+/** The user's current effective plan (without the expiry). */
+export async function getUserPlan(userId: string): Promise<PlanId> {
+  return (await getUserPlanState(userId)).plan;
+}
+
+/** Stamp every one of a user's keys with a plan (and its expiry) — this is what actually
+ *  changes what the API enforces. `expiresAt` is null for recurring/free (no expiry) and
+ *  a timestamp for a one-time grant; the Go API treats an elapsed expiry as Free. */
+export async function applyPlanToKeys(
+  userId: string,
+  plan: PlanId,
+  expiresAt: string | null = null,
+): Promise<void> {
   // supabase-js does NOT throw on a failed write — it returns { error }. Check it, or a
   // failed plan flip looks like success and the webhook would ack a change it didn't make.
-  const { error } = await supabaseAdmin().from("api_keys").update({ plan }).eq("user_id", userId);
+  const { error } = await supabaseAdmin()
+    .from("api_keys")
+    .update({ plan, plan_expires_at: expiresAt })
+    .eq("user_id", userId);
   if (error) throw error;
+}
+
+/** Record a freshly-created one-time Order (status 'created') so the webhook can map the
+ *  captured payment back to this user. Expiry is set later, on capture. */
+export async function recordPayment(
+  userId: string,
+  orderId: string,
+  plan: PlanId,
+  amountPaise: number,
+): Promise<void> {
+  const { error } = await supabaseAdmin()
+    .from("payments")
+    .upsert(
+      { user_id: userId, razorpay_order_id: orderId, plan, amount_paise: amountPaise, status: "created" },
+      { onConflict: "razorpay_order_id" },
+    );
+  if (error) throw error;
+}
+
+/** Apply a captured one-time payment: mark the payment paid, stamp a fresh expiry, and
+ *  grant the user's keys the plan until then. Idempotent (re-capture just re-stamps the
+ *  same window). Returns matched:false for an order we never recorded (not ours). */
+export async function applyOneTimePlan(
+  orderId: string,
+  paymentId: string,
+): Promise<{ matched: boolean }> {
+  const admin = supabaseAdmin();
+  const { data, error } = await admin
+    .from("payments")
+    .select("user_id,plan,expires_at")
+    .eq("razorpay_order_id", orderId)
+    .limit(1);
+  if (error) throw error;
+  const row = data?.[0];
+  if (!row) return { matched: false };
+
+  // Set the window from the first capture; a retry keeps the same expires_at.
+  const expiresAt =
+    (row.expires_at as string | null) ??
+    new Date(Date.now() + ONE_TIME_DAYS * 86_400_000).toISOString();
+
+  const { error: upErr } = await admin
+    .from("payments")
+    .update({
+      status: "paid",
+      razorpay_payment_id: paymentId,
+      expires_at: expiresAt,
+      updated_at: new Date().toISOString(),
+    })
+    .eq("razorpay_order_id", orderId);
+  if (upErr) throw upErr;
+
+  await applyPlanToKeys(row.user_id as string, (row.plan as PlanId) ?? "pro", expiresAt);
+  return { matched: true };
 }
 
 /** Record a freshly-created subscription (status 'created') so the webhook can map the

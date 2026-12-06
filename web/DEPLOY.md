@@ -36,10 +36,16 @@ and nothing breaks. Add them (test keys first, then live) to turn it on:
 | `RAZORPAY_PLAN_ID_PRO` | The Razorpay **Plan** id for Pro (`plan_…`), created in the dashboard |
 | `NEXT_PUBLIC_RAZORPAY_KEY_ID` | Same key id, exposed to Checkout.js in the browser |
 | `NEXT_PUBLIC_RAZORPAY_PRO_PRICE` | (optional) display only, e.g. `₹999 / mo` |
+| `RAZORPAY_ONETIME_AMOUNT_PAISE` | (optional) price of a one-time Pro month, in paise. Default `29900` (₹299) |
 
 **Razorpay dashboard setup:** create a recurring **Plan** (→ `RAZORPAY_PLAN_ID_PRO`), then a
 **Webhook** pointed at `https://<app>/api/razorpay/webhook` with secret = `RAZORPAY_WEBHOOK_SECRET`
-and the `subscription.*` events enabled. Flipping test→live is just swapping these keys.
+and these events enabled: the `subscription.*` events (recurring) **and `payment.captured`**
+(the one-time Order path). Flipping test→live is just swapping these keys.
+
+> One-time Pro uses the Orders API (no Plan needed) and grants Pro for `ONE_TIME_DAYS` (30);
+> the Go API enforces the lapse via `api_keys.plan_expires_at` (see migration
+> `20261206130000_one_time_payments.sql` — apply it before deploying the Go API).
 
 ## What ships
 All of `web/` deploys as one app. Public routes:

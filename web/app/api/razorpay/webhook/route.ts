@@ -1,5 +1,5 @@
 import { verifyWebhookSignature } from "@/lib/razorpay";
-import { applySubscriptionEvent, claimWebhookEvent } from "@/lib/billing";
+import { applySubscriptionEvent, applyOneTimePlan, claimWebhookEvent } from "@/lib/billing";
 
 function ack(note: string) {
   return new Response(JSON.stringify({ received: true, note }), {
@@ -13,7 +13,8 @@ function ack(note: string) {
 // user to Pro (or back to Free), because it's signed and can't be spoofed by a client.
 //
 // Configure in the Razorpay dashboard: URL = https://<app>/api/razorpay/webhook,
-// secret = RAZORPAY_WEBHOOK_SECRET, events = subscription.*.
+// secret = RAZORPAY_WEBHOOK_SECRET, events = subscription.* (recurring) AND
+// payment.captured (one-time Orders).
 
 export const dynamic = "force-dynamic";
 
@@ -32,7 +33,10 @@ export async function POST(req: Request) {
   let event: {
     event?: string;
     created_at?: number;
-    payload?: { subscription?: { entity?: { id?: string; status?: string; current_end?: number } } };
+    payload?: {
+      subscription?: { entity?: { id?: string; status?: string; current_end?: number } };
+      payment?: { entity?: { id?: string; order_id?: string; status?: string } };
+    };
   };
   try {
     event = JSON.parse(raw);
@@ -41,9 +45,11 @@ export async function POST(req: Request) {
   }
 
   const sub = event.payload?.subscription?.entity;
+  const pay = event.payload?.payment?.entity;
   // Razorpay's per-delivery event id — the idempotency key.
   const eventId = req.headers.get("x-razorpay-event-id");
-  // Only subscription.* events carry a subscription entity; ignore the rest.
+
+  // --- recurring: subscription.* carry a subscription entity ---
   if (event.event?.startsWith("subscription.") && sub?.id && sub.status) {
     try {
       // Idempotency + ordering: skip a delivery we've already applied, and skip one
@@ -59,6 +65,22 @@ export async function POST(req: Request) {
     } catch (e) {
       // Log and 500 so Razorpay retries, rather than silently dropping a plan change.
       console.error("razorpay webhook apply failed:", e);
+      return new Response("apply failed", { status: 500 });
+    }
+  }
+
+  // --- one-time: payment.captured carries the Order id we recorded at checkout ---
+  if (event.event === "payment.captured" && pay?.id && pay.order_id) {
+    try {
+      // Idempotency only (no ordering — a one-time grant can't regress). subscription_id
+      // is null here, so claimWebhookEvent dedups purely on the event id.
+      if (eventId) {
+        const { fresh } = await claimWebhookEvent(eventId, null, event.created_at ?? null);
+        if (!fresh) return ack("duplicate");
+      }
+      await applyOneTimePlan(pay.order_id, pay.id);
+    } catch (e) {
+      console.error("razorpay webhook (one-time) apply failed:", e);
       return new Response("apply failed", { status: 500 });
     }
   }

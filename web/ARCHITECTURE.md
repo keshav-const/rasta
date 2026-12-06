@@ -216,22 +216,29 @@ the API already reads a key's `plan` column fresh on every request (no cache), s
 user to Pro is just stamping `api_keys.plan='pro'`** for their keys — no API deploy, effective on
 the next call.
 
-- **`subscriptions` table** = source of truth + audit (`user_id`, `plan`, `status`,
-  `razorpay_subscription_id`, `current_period_end`). A user's effective plan = their latest
-  *active* subscription's plan, else `free` (`lib/billing.ts getUserPlan`).
-- **Upgrade** (`billing/actions.ts startUpgrade`): creates a Razorpay **subscription** (REST,
-  `lib/razorpay.ts`), records it against the user (`notes.user_id` ties them together), and returns
-  what **Checkout.js** needs. `BillingPanel` (client) opens checkout. The browser flow only *starts*
-  the subscription — it never grants the plan.
+- **Two ways to buy Pro** (user picks at checkout): **recurring** (a Razorpay Subscription that
+  auto-renews) or **one-time** (a single Razorpay Order — any card, no e-mandate — that unlocks Pro
+  for `ONE_TIME_DAYS`, then lapses). Recurring lives in `subscriptions`; one-time in `payments`.
+- **`subscriptions` / `payments` tables** = source of truth + audit. A user's effective plan
+  (`lib/billing.ts getUserPlanState`) = `pro` if they have an active subscription (no expiry) OR a
+  paid one-time purchase still inside its window (expiry = that date), else `free`.
+- **Upgrade** (`billing/actions.ts startUpgrade(mode)`): recurring → `createSubscription`; one-time →
+  `createOrder` (`lib/razorpay.ts`). Either records the intent against the user (`notes.user_id` ties
+  them together) and returns what **Checkout.js** needs. `BillingPanel` (client) opens checkout with a
+  `subscription_id` or an `order_id`. The browser flow only *starts* payment — it never grants the plan.
+- **One-time expiry** is stamped onto the key (`api_keys.plan_expires_at`) and enforced by the **Go
+  API** (treats an elapsed expiry as Free, per-request, no cron). Recurring keys leave it NULL.
 - **The webhook is the only thing that grants a plan** (`app/api/razorpay/webhook/route.ts`): it
   verifies `X-Razorpay-Signature` = HMAC-SHA256(raw body, webhook secret) — so a client can't forge
   an upgrade — then `applySubscriptionEvent` updates the row and stamps the user's keys (`pro` on
-  activate/charge, `free` on cancel/complete). `createKey` also reads `getUserPlan`, so a Pro user's
-  new keys are born Pro.
+  activate/charge, `free` on cancel/complete). A `payment.captured` event runs `applyOneTimePlan`
+  instead, stamping `plan='pro'` + a 30-day `plan_expires_at`. `createKey` reads `getUserPlanState`, so
+  a Pro user's new keys are born Pro and carry the same expiry.
 - **Inert until configured**: `razorpayConfigured()` gates the UI and actions, so before keys are
   added the dashboard just shows "Billing coming soon" and nothing errors. Test→live = swap keys.
-- **Why no Go change**: enforcement is already `plan`-column-driven; billing is a control-plane
-  concern, and the control plane (Next) owns the write. See API ADR-021.
+- **Minimal Go change**: recurring billing needs none (it's `plan`-column-driven). One-time added a
+  single per-request **expiry check** in the API (treat an elapsed `plan_expires_at` as Free) — see
+  the API's DECISIONS.md. The control plane (Next) still owns every write.
 
 ### Security: a Server Action is a public POST endpoint
 

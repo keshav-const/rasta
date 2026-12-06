@@ -5,7 +5,7 @@ import { redirect } from "next/navigation";
 import { revalidatePath } from "next/cache";
 import { supabaseAdmin } from "@/lib/supabase";
 import { mintApiKey } from "@/lib/apikey";
-import { getUserPlan } from "@/lib/billing";
+import { getUserPlanState } from "@/lib/billing";
 import {
   supabaseAuthClient,
   createDevSessionToken,
@@ -106,10 +106,11 @@ export async function createKey(
   }
 
   const { raw, hash, prefix } = await mintApiKey();
-  // Keys inherit the ACCOUNT's current plan (Pro if the user has an active subscription,
-  // else Free) — so a Pro user's new keys get Pro limits immediately. Storing only the
-  // hash means the raw key below is the one and only time it is ever visible.
-  const plan = await getUserPlan(session.sub);
+  // Keys inherit the ACCOUNT's current plan AND its expiry — so a Pro user's new keys
+  // get Pro limits immediately, and a one-time grant's key carries the same lapse date
+  // the Go API enforces. Storing only the hash means the raw key below is the one and
+  // only time it is ever visible.
+  const { plan, expiresAt } = await getUserPlanState(session.sub);
   const { error } = await admin.from("api_keys").insert({
     user_id: session.sub,
     owner_email: session.email,
@@ -117,6 +118,7 @@ export async function createKey(
     key_hash: hash,
     key_prefix: prefix,
     plan,
+    plan_expires_at: expiresAt,
     scopes: [],
   });
   if (error) return { ok: false, error: "Could not create key. Try again." };

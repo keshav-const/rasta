@@ -2,8 +2,10 @@
 
 import { useState } from "react";
 import { useRouter } from "next/navigation";
-import { PLANS, type PlanId } from "@/lib/plans";
+import { PLANS, ONE_TIME_DAYS, type PlanId } from "@/lib/plans";
 import { startUpgrade, cancelPro } from "../../billing/actions";
+
+type BillingMode = "recurring" | "onetime";
 
 const CHECKOUT_SRC = "https://checkout.razorpay.com/v1/checkout.js";
 
@@ -65,29 +67,44 @@ export default function BillingPanel({
   const [busy, setBusy] = useState(false);
   const [msg, setMsg] = useState<string | null>(null);
 
-  async function upgrade() {
+  async function upgrade(mode: BillingMode) {
     setBusy(true);
     setMsg(null);
     try {
-      const res = await startUpgrade();
+      const res = await startUpgrade(mode);
       if (!res.ok) {
         setMsg(res.error);
         return;
       }
       await loadCheckout();
-      const rzp = new window.Razorpay!({
+      // Shared Checkout options; the recurring and one-time paths differ only in whether
+      // they carry a subscription_id or an order_id+amount.
+      const base: Record<string, unknown> = {
         key: res.keyId,
-        subscription_id: res.subscriptionId,
         name: "Khoj API",
-        description: "Pro plan",
         prefill: { email },
         theme: { color: "#ea4e1b" },
         handler: () => {
-          setMsg("Payment received — your plan activates in a few seconds.");
+          setMsg(
+            res.mode === "onetime"
+              ? `Payment received — Pro unlocked for ${ONE_TIME_DAYS} days.`
+              : "Payment received — your plan activates in a few seconds.",
+          );
           setTimeout(() => router.refresh(), 4000);
         },
         modal: { ondismiss: () => setBusy(false) },
-      });
+      };
+      const opts =
+        res.mode === "onetime"
+          ? {
+              ...base,
+              order_id: res.orderId,
+              amount: res.amount,
+              currency: "INR",
+              description: `Pro — ${ONE_TIME_DAYS} days (one-time)`,
+            }
+          : { ...base, subscription_id: res.subscriptionId, description: "Pro plan (monthly)" };
+      const rzp = new window.Razorpay!(opts);
       rzp.open();
     } catch (e) {
       setMsg(e instanceof Error ? e.message : "Something went wrong.");
@@ -141,13 +158,25 @@ export default function BillingPanel({
         <PlanCard plan={PLANS.free} current={currentPlan === "free"} />
         <PlanCard plan={PLANS.pro} current={isPro}>
           {billingConfigured ? (
-            <button
-              onClick={upgrade}
-              disabled={busy}
-              className="rounded-lg bg-ink px-3.5 py-2 text-xs font-medium text-paper transition hover:opacity-90 disabled:opacity-50"
-            >
-              {busy ? "Starting…" : "Upgrade to Pro"}
-            </button>
+            <div className="flex flex-col gap-2">
+              <button
+                onClick={() => upgrade("recurring")}
+                disabled={busy}
+                className="rounded-lg bg-ink px-3.5 py-2 text-xs font-medium text-paper transition hover:opacity-90 disabled:opacity-50"
+              >
+                {busy ? "Starting…" : "Subscribe monthly"}
+              </button>
+              <button
+                onClick={() => upgrade("onetime")}
+                disabled={busy}
+                className="rounded-lg border border-line px-3.5 py-2 text-xs font-medium text-ink transition hover:border-ink disabled:opacity-50"
+              >
+                Pay once · {ONE_TIME_DAYS} days
+              </button>
+              <span className="text-[11px] text-ink-mute">
+                Monthly auto-renews. One-time is a single payment (any card), no renewal.
+              </span>
+            </div>
           ) : (
             <span className="text-xs text-ink-mute">Billing coming soon</span>
           )}

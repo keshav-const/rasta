@@ -4,6 +4,11 @@
 
 export type PlanId = "free" | "pro" | "enterprise";
 
+// How long a one-time (non-recurring) Pro purchase lasts. Lives here (not in the
+// server-only lib/billing.ts) so both the server billing code and the client dashboard
+// UI can import it. The Go API enforces the actual lapse via api_keys.plan_expires_at.
+export const ONE_TIME_DAYS = 30;
+
 export type PlanInfo = {
   id: PlanId;
   name: string;

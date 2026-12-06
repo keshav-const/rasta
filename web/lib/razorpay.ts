@@ -66,6 +66,24 @@ export async function cancelSubscription(subscriptionId: string): Promise<void> 
   });
 }
 
+/** Create a one-time Order (the non-recurring Pro path). Unlike a subscription this
+ *  takes a plain payment — any card, no e-mandate. `notes` carries our user_id so the
+ *  webhook can map the captured payment back to the account. Amount is in paise. */
+export async function createOrder(
+  amountPaise: number,
+  notes: Record<string, string>,
+): Promise<{ id: string; amount: number; currency: string }> {
+  const body = await rzp("/orders", {
+    method: "POST",
+    body: JSON.stringify({ amount: amountPaise, currency: "INR", notes }),
+  });
+  return {
+    id: body.id as string,
+    amount: body.amount as number,
+    currency: body.currency as string,
+  };
+}
+
 /** Verify a webhook's X-Razorpay-Signature = HMAC-SHA256(rawBody, webhook_secret), hex.
  *  Constant-time compare. Returns false if no secret is configured. */
 export async function verifyWebhookSignature(rawBody: string, signature: string | null): Promise<boolean> {
