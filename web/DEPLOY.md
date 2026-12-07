@@ -35,7 +35,7 @@ and nothing breaks. Add them (test keys first, then live) to turn it on:
 | `RAZORPAY_WEBHOOK_SECRET` | The secret you set on the webhook in the Razorpay dashboard |
 | `RAZORPAY_PLAN_ID_PRO` | The Razorpay **Plan** id for Pro (`plan_…`), created in the dashboard |
 | `NEXT_PUBLIC_RAZORPAY_KEY_ID` | Same key id, exposed to Checkout.js in the browser |
-| `NEXT_PUBLIC_RAZORPAY_PRO_PRICE` | (optional) display only, e.g. `₹999 / mo` |
+| ~~`NEXT_PUBLIC_RAZORPAY_PRO_PRICE`~~ | **Removed** — the Pro display price now lives in code (`lib/plans.ts` → `PRO_PRICE_LABEL`), so it can't drift between local and prod. Keep that label in sync with the Razorpay Plan amount. |
 | `RAZORPAY_ONETIME_AMOUNT_PAISE` | (optional) price of a one-time Pro month, in paise. Default `29900` (₹299) |
 
 **Razorpay dashboard setup:** create a recurring **Plan** (→ `RAZORPAY_PLAN_ID_PRO`), then a

@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { PLANS, ONE_TIME_DAYS, type PlanId, type PlanInfo } from "@/lib/plans";
+import { PLANS, ONE_TIME_DAYS, CONTACT_EMAIL, type PlanId, type PlanInfo } from "@/lib/plans";
 
 // Public, server-rendered pricing cards. Shared by the /developers/pricing page and the
 // landing-page teaser so the two never drift from lib/plans.ts (the display mirror of the
@@ -12,7 +12,7 @@ import { PLANS, ONE_TIME_DAYS, type PlanId, type PlanInfo } from "@/lib/plans";
 //    the dashboard, where the actual Subscribe / Pay-once flow runs.
 //  - Enterprise -> always "Contact sales" (not self-serve).
 
-const ENTERPRISE_MAILTO = "mailto:keshav.laddha@herovired.com?subject=Khoj%20API%20Enterprise";
+const ENTERPRISE_MAILTO = `mailto:${CONTACT_EMAIL}?subject=Khoj%20API%20Enterprise`;
 const ORDER: PlanId[] = ["free", "pro", "enterprise"];
 
 type Variant = "full" | "teaser";
@@ -88,6 +88,8 @@ function Cta({
   }
 
   if (plan.id === "enterprise") {
+    // Opens the visitor's mail client with CONTACT_EMAIL as the recipient and a prefilled
+    // subject.
     return (
       <a href={ENTERPRISE_MAILTO} className={outlineCls}>
         Contact sales

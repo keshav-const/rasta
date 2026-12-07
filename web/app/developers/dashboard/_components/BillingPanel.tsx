@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 import { useRouter } from "next/navigation";
-import { PLANS, ONE_TIME_DAYS, type PlanId } from "@/lib/plans";
+import { PLANS, ONE_TIME_DAYS, CONTACT_EMAIL, type PlanId } from "@/lib/plans";
 import { startUpgrade, cancelPro } from "../../billing/actions";
 
 type BillingMode = "recurring" | "onetime";
@@ -183,7 +183,7 @@ export default function BillingPanel({
         </PlanCard>
         <PlanCard plan={PLANS.enterprise} current={currentPlan === "enterprise"}>
           <a
-            href="mailto:keshav.laddha@herovired.com?subject=Khoj%20API%20Enterprise"
+            href={`mailto:${CONTACT_EMAIL}?subject=Khoj%20API%20Enterprise`}
             className="rounded-lg border border-line px-3.5 py-2 text-xs font-medium text-ink transition hover:border-ink"
           >
             Contact us
