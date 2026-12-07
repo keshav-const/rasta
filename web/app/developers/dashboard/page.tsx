@@ -80,6 +80,12 @@ export default async function DeveloperDashboard() {
             >
               Docs
             </Link>
+            <Link
+              href="/developers/pricing"
+              className="rounded-xl px-3.5 py-2 text-sm text-ink-soft transition hover:text-ink"
+            >
+              Pricing
+            </Link>
             <form action={logout}>
               <button
                 type="submit"

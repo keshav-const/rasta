@@ -39,10 +39,18 @@ under `/developers` on this app:
 
 | Route | What it is |
 |---|---|
-| `/developers` | landing — what Khoj is, quickstart, CTAs into signup/docs/dashboard |
+| `/developers` | landing — what Khoj is, quickstart, CTAs into signup/docs/dashboard, + a pricing teaser |
 | `/developers/docs` | the API reference (Scalar), rendered from the live OpenAPI spec |
+| `/developers/pricing` | **public** pricing page (no auth) — the 3 plan cards + FAQ |
 | `/developers/signup` · `/login` | account auth |
-| `/developers/dashboard` | keys + usage |
+| `/developers/dashboard` | keys + usage + billing (plan cards with live Razorpay checkout) |
+
+**Pricing is public; checkout is not.** `PricingPlans` (`app/developers/_components/PricingPlans.tsx`,
+a server component — no checkout) renders the plan cards from `lib/plans.ts` on both the public
+`/developers/pricing` page and the landing teaser. Its buttons only **navigate**: a signed-out
+visitor goes to `/developers/signup`; a signed-in visitor sees a "Current plan" badge on their plan
+and "Manage in dashboard" on the others. The actual Razorpay checkout stays in the session-bound
+`BillingPanel` on the dashboard, so there's exactly one place that can take a payment.
 
 **Docs are rendered here but authored in the API.** The Go service generates its OpenAPI spec
 from handler annotations (swaggo) and serves it at `/swagger/doc.json`. `/developers/docs` is a

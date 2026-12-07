@@ -1,7 +1,10 @@
 import Link from "next/link";
 import { readDevSession } from "@/lib/devauth";
+import { getUserPlan } from "@/lib/billing";
+import type { PlanId } from "@/lib/plans";
 import LiveExplorer from "./_components/LiveExplorer";
 import UseCases from "./_components/UseCases";
+import PricingPlans from "./_components/PricingPlans";
 
 export const dynamic = "force-dynamic";
 
@@ -124,6 +127,8 @@ function Stat({ value, label }: { value: string; label: string }) {
 
 export default async function DevelopersLanding() {
   const [session, stats] = await Promise.all([readDevSession(), getStats()]);
+  // Signed-in visitors see their current plan highlighted in the pricing teaser.
+  const currentPlan: PlanId | null = session ? await getUserPlan(session.sub) : null;
 
   return (
     <div className="min-h-screen bg-paper">
@@ -145,6 +150,9 @@ export default async function DevelopersLanding() {
           <nav className="flex items-center gap-2 text-sm">
             <Link href="/developers/docs" className="rounded-xl px-3 py-2 text-ink-soft transition hover:text-ink">
               Docs
+            </Link>
+            <Link href="/developers/pricing" className="rounded-xl px-3 py-2 text-ink-soft transition hover:text-ink">
+              Pricing
             </Link>
             {session ? (
               <Link href="/developers/dashboard" className="rounded-xl bg-ink px-3.5 py-2 font-medium text-paper transition hover:opacity-90">
@@ -284,6 +292,28 @@ export default async function DevelopersLanding() {
               </div>
             </div>
           </div>
+        </section>
+
+        {/* Pricing teaser — compact cards that link to the full /developers/pricing page */}
+        <section className="mx-auto max-w-5xl px-6 pb-20">
+          <div className="mb-6 flex items-end justify-between gap-4">
+            <div>
+              <h2 className="mb-1 font-display text-2xl font-semibold text-ink">
+                Simple, usage-based pricing
+              </h2>
+              <p className="max-w-xl text-sm text-ink-soft">
+                Start free and keyless — no card, no waitlist. Upgrade only when you need production
+                limits and the full evidence trail on every call.
+              </p>
+            </div>
+            <Link
+              href="/developers/pricing"
+              className="shrink-0 rounded-xl border border-line px-4 py-2 text-sm font-medium text-ink transition hover:border-ink"
+            >
+              Compare plans →
+            </Link>
+          </div>
+          <PricingPlans variant="teaser" signedIn={!!session} currentPlan={currentPlan} />
         </section>
       </div>
     </div>
