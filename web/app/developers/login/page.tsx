@@ -58,7 +58,11 @@ export default async function DevLoginPage({
         />
 
         {error ? (
-          <p className="mb-4 text-sm text-vermilion">Invalid email or password.</p>
+          <p className="mb-4 text-sm text-vermilion">
+            {error === "exists"
+              ? "An account with that email already exists — sign in with your password below."
+              : "Invalid email or password."}
+          </p>
         ) : null}
 
         <button

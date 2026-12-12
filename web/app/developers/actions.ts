@@ -45,8 +45,23 @@ export async function signup(formData: FormData) {
     email_confirm: true,
   });
   if (error || !data.user) {
-    const code = error?.message.toLowerCase().includes("already") ? "exists" : "failed";
-    redirect(`/developers/signup?error=${code}`);
+    // "Already exists" is usually the SAME person retrying after a transient failure on
+    // a previous attempt: createUser had succeeded (the auth.users row is there) but the
+    // session/redirect didn't complete, so they tried again. Rather than dead-end them on
+    // "already exists" forever, treat the retry as a login: if the password they just gave
+    // authenticates, it's them — recover by starting a session. Only a wrong password (a
+    // genuinely taken email) falls through to the login page. createUser is the sole writer
+    // here, so there's no account-takeover risk — we only ever sign in an existing account
+    // whose own password was supplied.
+    if (error?.message.toLowerCase().includes("already")) {
+      const { data: signIn } = await supabaseAuthClient().auth.signInWithPassword({ email, password });
+      if (signIn?.user) {
+        await startSession(signIn.user.id, email);
+        redirect("/developers/dashboard");
+      }
+      redirect("/developers/login?error=exists");
+    }
+    redirect("/developers/signup?error=failed");
   }
   await startSession(data.user.id, email);
   redirect("/developers/dashboard");
