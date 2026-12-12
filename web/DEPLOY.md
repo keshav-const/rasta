@@ -47,6 +47,37 @@ and these events enabled: the `subscription.*` events (recurring) **and `payment
 > the Go API enforces the lapse via `api_keys.plan_expires_at` (see migration
 > `20261206130000_one_time_payments.sql` — apply it before deploying the Go API).
 
+### Auth emails (password reset) — Supabase SMTP
+Forgot/reset password uses a **6-digit code** (OTP), not a magic link. The code flow
+(`requestPasswordReset` → `resetPassword` in `app/developers/actions.ts`) is server-side and
+needs **no Vercel env var and no redeploy** — the email is sent by Supabase. Two one-time
+steps in the **Supabase dashboard**:
+
+1. **Custom SMTP** (Authentication → Emails → SMTP Settings → enable). The default Supabase
+   mailer can't edit templates, so custom SMTP is required. Any provider works; the no-domain
+   path is **Gmail SMTP**:
+   | Field | Value |
+   |---|---|
+   | Host | `smtp.gmail.com` |
+   | Port | `465` |
+   | Username | a Gmail address (dedicated, e.g. `khoj.api.noreply@gmail.com`) |
+   | Password | a Gmail **App Password** (16 chars; needs 2-Step Verification on, from https://myaccount.google.com/apppasswords) |
+   | Sender email | the same Gmail address |
+   | Sender name | `Khoj` |
+
+   Gmail free SMTP sends ~500/day — fine for a demo. (Resend is the alternative but needs a
+   verified domain; `onboarding@resend.dev` only mails your own Resend-account address.)
+
+2. **Reset Password template** (Authentication → Emails → Templates → *Reset Password*): the
+   code needs the **token**, not the default link, so the body must include `{{ .Token }}`:
+   ```html
+   <p>Your Khoj password reset code is: <strong>{{ .Token }}</strong></p>
+   <p>This code expires in 1 hour. If you didn't request it, ignore this email.</p>
+   ```
+
+**Smoke test:** `/developers/reset` → enter email → "Send reset code" → the 6-digit code
+arrives by email → enter code + new password → lands in dashboard.
+
 ## What ships
 All of `web/` deploys as one app. Public routes:
 - `/` + `/poi/[slug]` — consumer site (dogfoods the live API)
