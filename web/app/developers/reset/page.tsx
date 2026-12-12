@@ -5,7 +5,7 @@ import PasswordField from "../_components/PasswordField";
 export const dynamic = "force-dynamic";
 
 const ERRORS: Record<string, string> = {
-  invalid: "Enter the 6-digit code and a new password of at least 8 characters.",
+  invalid: "Enter the code from the email and a new password of at least 8 characters.",
   code: "That code is incorrect or has expired. Request a new one below.",
   failed: "Couldn’t update the password. Please try again.",
 };
@@ -43,7 +43,7 @@ export default async function ResetPasswordPage({
           <form action={requestPasswordReset}>
             <h1 className="mb-1 font-display text-xl font-semibold text-ink">Reset password</h1>
             <p className="mb-6 text-sm text-ink-soft">
-              Enter your account email and we’ll send a 6-digit code to reset your password.
+              Enter your account email and we’ll send a one-time code to reset your password.
             </p>
 
             <label htmlFor="email" className="mb-1.5 block text-xs font-medium uppercase tracking-wide text-ink-mute">
@@ -80,24 +80,24 @@ export default async function ResetPasswordPage({
             <h1 className="mb-1 font-display text-xl font-semibold text-ink">Enter your code</h1>
             <p className="mb-6 text-sm text-ink-soft">
               If an account exists for <span className="font-medium text-ink">{email}</span>, we’ve
-              emailed a 6-digit code. Enter it with your new password.
+              emailed a one-time code. Enter it with your new password.
             </p>
 
             <input type="hidden" name="email" value={email} />
 
             <label htmlFor="code" className="mb-1.5 block text-xs font-medium uppercase tracking-wide text-ink-mute">
-              6-digit code
+              Reset code
             </label>
             <input
               id="code"
               name="code"
               inputMode="numeric"
-              pattern="\d{6}"
-              maxLength={6}
+              pattern="\d{6,10}"
+              maxLength={10}
               required
               autoFocus
-              placeholder="000000"
-              className="mb-4 w-full rounded-xl border border-line bg-paper px-3.5 py-2.5 text-sm tracking-[0.3em] text-ink outline-none transition focus:border-ink"
+              placeholder="Code from the email"
+              className="mb-4 w-full rounded-xl border border-line bg-paper px-3.5 py-2.5 text-sm tracking-[0.15em] text-ink outline-none transition focus:border-ink"
             />
 
             <label htmlFor="password" className="mb-1.5 block text-xs font-medium uppercase tracking-wide text-ink-mute">

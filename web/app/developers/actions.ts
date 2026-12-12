@@ -138,7 +138,7 @@ export async function login(formData: FormData) {
   redirect("/developers/dashboard");
 }
 
-// --- Password reset (forgot -> emailed 6-digit code -> set new password) ------------
+// --- Password reset (forgot -> emailed one-time code -> set new password) ------------
 // The portal has no transactional-email infra of its own, so recovery rides on Supabase
 // Auth: resetPasswordForEmail sends the account a one-time code (the Supabase "Reset
 // Password" email template must include {{ .Token }}), and verifyOtp proves the person
@@ -164,7 +164,9 @@ export async function resetPassword(formData: FormData) {
   const password = String(formData.get("password") ?? "");
   const back = `/developers/reset?email=${encodeURIComponent(email)}`;
 
-  if (!email.includes("@") || !/^\d{6}$/.test(code) || password.length < 8) {
+  // Supabase's email OTP length is configurable (6–10 digits); accept the whole range
+  // rather than hard-coding 6, so the form keeps working whatever the dashboard is set to.
+  if (!email.includes("@") || !/^\d{6,10}$/.test(code) || password.length < 8) {
     redirect(`${back}&error=invalid`);
   }
 
