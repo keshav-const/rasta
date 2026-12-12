@@ -8,7 +8,10 @@ import { signPayload, verifyPayload } from "./auth";
 // the developer's user id + email. Separate cookie + payload from the admin session.
 
 export const DEV_SESSION_COOKIE = "dev_session";
-export const DEV_MAX_AGE_SEC = 60 * 60 * 24 * 7; // 7 days
+export const DEV_MAX_AGE_SEC = 60 * 60 * 24 * 7; // 7 days (default)
+// "Keep me signed in" toggles between a long-lived and a short-lived session.
+export const REMEMBER_MAX_AGE_SEC = 60 * 60 * 24 * 30; // 30 days
+export const SHORT_MAX_AGE_SEC = 60 * 60 * 24; // 1 day
 
 function sessionSecret(): string {
   const s = process.env.ADMIN_SESSION_SECRET;
@@ -19,8 +22,12 @@ function sessionSecret(): string {
 export type DevSession = { sub: string; email: string };
 type Payload = DevSession & { exp: number };
 
-export async function createDevSessionToken(sub: string, email: string): Promise<string> {
-  const exp = Math.floor(Date.now() / 1000) + DEV_MAX_AGE_SEC;
+export async function createDevSessionToken(
+  sub: string,
+  email: string,
+  maxAgeSec: number = DEV_MAX_AGE_SEC,
+): Promise<string> {
+  const exp = Math.floor(Date.now() / 1000) + maxAgeSec;
   return signPayload({ sub, email, exp }, sessionSecret());
 }
 

@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { signup } from "../actions";
+import PasswordField from "../_components/PasswordField";
 
 export const dynamic = "force-dynamic";
 
@@ -54,16 +55,9 @@ export default async function DevSignupPage({
         <label htmlFor="password" className="mb-1.5 block text-xs font-medium uppercase tracking-wide text-ink-mute">
           Password
         </label>
-        <input
-          id="password"
-          name="password"
-          type="password"
-          required
-          minLength={8}
-          autoComplete="new-password"
-          className="mb-1.5 w-full rounded-xl border border-line bg-paper px-3.5 py-2.5 text-sm text-ink outline-none transition focus:border-ink"
-        />
-        <p className="mb-4 text-xs text-ink-mute">At least 8 characters.</p>
+        <div className="mb-4">
+          <PasswordField name="password" autoComplete="new-password" minLength={8} showStrength />
+        </div>
 
         {error ? (
           <p className="mb-4 text-sm text-vermilion">{ERRORS[error] ?? ERRORS.failed}</p>

@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { login } from "../actions";
+import PasswordField from "../_components/PasswordField";
 
 export const dynamic = "force-dynamic";
 
@@ -45,23 +46,33 @@ export default async function DevLoginPage({
           className="mb-4 w-full rounded-xl border border-line bg-paper px-3.5 py-2.5 text-sm text-ink outline-none transition focus:border-ink"
         />
 
-        <label htmlFor="password" className="mb-1.5 block text-xs font-medium uppercase tracking-wide text-ink-mute">
-          Password
+        <div className="mb-1.5 flex items-center justify-between">
+          <label htmlFor="password" className="block text-xs font-medium uppercase tracking-wide text-ink-mute">
+            Password
+          </label>
+          <Link href="/developers/reset" className="text-xs text-ink-soft underline underline-offset-2 transition hover:text-ink">
+            Forgot password?
+          </Link>
+        </div>
+        <PasswordField name="password" autoComplete="current-password" />
+
+        <label className="mt-4 mb-4 flex items-center gap-2 text-sm text-ink-soft">
+          <input
+            type="checkbox"
+            name="remember"
+            defaultChecked
+            className="h-4 w-4 rounded border-line text-ink accent-ink"
+          />
+          Keep me signed in on this device
         </label>
-        <input
-          id="password"
-          name="password"
-          type="password"
-          required
-          autoComplete="current-password"
-          className="mb-4 w-full rounded-xl border border-line bg-paper px-3.5 py-2.5 text-sm text-ink outline-none transition focus:border-ink"
-        />
 
         {error ? (
           <p className="mb-4 text-sm text-vermilion">
             {error === "exists"
               ? "An account with that email already exists — sign in with your password below."
-              : "Invalid email or password."}
+              : error === "throttled"
+                ? "Too many attempts. Please wait a few minutes and try again."
+                : "Email or password is invalid."}
           </p>
         ) : null}
 

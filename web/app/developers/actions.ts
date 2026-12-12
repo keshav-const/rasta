@@ -1,6 +1,6 @@
 "use server";
 
-import { cookies } from "next/headers";
+import { cookies, headers } from "next/headers";
 import { redirect } from "next/navigation";
 import { revalidatePath } from "next/cache";
 import { supabaseAdmin } from "@/lib/supabase";
@@ -11,23 +11,69 @@ import {
   createDevSessionToken,
   readDevSession,
   DEV_SESSION_COOKIE,
-  DEV_MAX_AGE_SEC,
+  REMEMBER_MAX_AGE_SEC,
+  SHORT_MAX_AGE_SEC,
 } from "@/lib/devauth";
 
 const DASHBOARD = "/developers/dashboard";
+
+// Login throttle: at most this many failed attempts per email within the window before
+// we start refusing. Backed by the `login_attempts` table. Fail-OPEN — a DB hiccup must
+// never lock everyone out of their account.
+const MAX_LOGIN_FAILS = 5;
+const LOGIN_WINDOW_MIN = 15;
+
+async function clientIp(): Promise<string> {
+  const h = await headers();
+  return (h.get("x-forwarded-for")?.split(",")[0] ?? h.get("x-real-ip") ?? "unknown").trim();
+}
+
+/** How many failed logins this email has racked up in the window. Fail-open (returns 0 on
+ *  error) so infra problems can't lock a user out. */
+async function recentLoginFails(email: string): Promise<number> {
+  try {
+    const since = new Date(Date.now() - LOGIN_WINDOW_MIN * 60_000).toISOString();
+    const { count, error } = await supabaseAdmin()
+      .from("login_attempts")
+      .select("id", { count: "exact", head: true })
+      .eq("email", email)
+      .gte("attempted_at", since);
+    if (error) return 0;
+    return count ?? 0;
+  } catch {
+    return 0;
+  }
+}
+
+async function recordLoginFail(email: string): Promise<void> {
+  try {
+    await supabaseAdmin().from("login_attempts").insert({ email, ip: await clientIp() });
+  } catch {
+    /* best-effort; never block the response on the throttle write */
+  }
+}
+
+async function clearLoginFails(email: string): Promise<void> {
+  try {
+    await supabaseAdmin().from("login_attempts").delete().eq("email", email);
+  } catch {
+    /* best-effort */
+  }
+}
 // Self-serve cap: one developer can hold at most this many ACTIVE keys. Caps the
 // blast radius of a leaked account and keeps bulk-key minting (an abuse vector)
 // off the table. Revoking frees a slot.
 const MAX_ACTIVE_KEYS = 10;
 
-async function startSession(sub: string, email: string) {
+async function startSession(sub: string, email: string, remember = true) {
+  const maxAge = remember ? REMEMBER_MAX_AGE_SEC : SHORT_MAX_AGE_SEC;
   const store = await cookies();
-  store.set(DEV_SESSION_COOKIE, await createDevSessionToken(sub, email), {
+  store.set(DEV_SESSION_COOKIE, await createDevSessionToken(sub, email, maxAge), {
     httpOnly: true,
     sameSite: "lax",
     secure: process.env.NODE_ENV === "production",
     path: "/",
-    maxAge: DEV_MAX_AGE_SEC,
+    maxAge,
   });
 }
 
@@ -70,15 +116,78 @@ export async function signup(formData: FormData) {
 export async function login(formData: FormData) {
   const email = String(formData.get("email") ?? "").trim().toLowerCase();
   const password = String(formData.get("password") ?? "");
+  const remember = formData.get("remember") != null;
+
+  // Throttle brute force: too many recent failures for this email -> refuse without even
+  // hitting Supabase. Fail-open (recentLoginFails returns 0 on any DB error).
+  if ((await recentLoginFails(email)) >= MAX_LOGIN_FAILS) {
+    redirect("/developers/login?error=throttled");
+  }
+
   const { data, error } = await supabaseAuthClient().auth.signInWithPassword({ email, password });
   if (error || !data.user) {
     // Keep the USER-facing message generic (no account enumeration), but log the
     // REAL cause server-side — a config error ("Invalid API key") looks identical
     // to a bad password to the user, and silently masking it cost real debug time.
     console.error("dev login failed:", error?.status, error?.message);
+    await recordLoginFail(email);
     redirect("/developers/login?error=1");
   }
-  await startSession(data.user.id, email);
+  await clearLoginFails(email); // successful login resets the throttle for this email
+  await startSession(data.user.id, email, remember);
+  redirect("/developers/dashboard");
+}
+
+// --- Password reset (forgot -> emailed 6-digit code -> set new password) ------------
+// The portal has no transactional-email infra of its own, so recovery rides on Supabase
+// Auth: resetPasswordForEmail sends the account a one-time code (the Supabase "Reset
+// Password" email template must include {{ .Token }}), and verifyOtp proves the person
+// holds the inbox. Ownership proven, we set the new password with the service role.
+
+export async function requestPasswordReset(formData: FormData) {
+  const email = String(formData.get("email") ?? "").trim().toLowerCase();
+  if (email.includes("@")) {
+    // Fire-and-forget; we deliberately ignore the outcome so the response can't be used
+    // to tell whether an account exists (no enumeration).
+    try {
+      await supabaseAuthClient().auth.resetPasswordForEmail(email);
+    } catch {
+      /* swallow — same generic response either way */
+    }
+  }
+  redirect(`/developers/reset?sent=1&email=${encodeURIComponent(email)}`);
+}
+
+export async function resetPassword(formData: FormData) {
+  const email = String(formData.get("email") ?? "").trim().toLowerCase();
+  const code = String(formData.get("code") ?? "").trim();
+  const password = String(formData.get("password") ?? "");
+  const back = `/developers/reset?email=${encodeURIComponent(email)}`;
+
+  if (!email.includes("@") || !/^\d{6}$/.test(code) || password.length < 8) {
+    redirect(`${back}&error=invalid`);
+  }
+
+  // Verify the one-time code proves inbox ownership.
+  const { data, error } = await supabaseAuthClient().auth.verifyOtp({
+    email,
+    token: code,
+    type: "recovery",
+  });
+  if (error || !data.user) {
+    redirect(`${back}&error=code`);
+  }
+
+  // Ownership proven -> set the new password with the service role.
+  const { error: upErr } = await supabaseAdmin().auth.admin.updateUserById(data.user.id, {
+    password,
+  });
+  if (upErr) {
+    redirect(`${back}&error=failed`);
+  }
+
+  await clearLoginFails(email); // a successful reset clears any throttle
+  await startSession(data.user.id, email, true);
   redirect("/developers/dashboard");
 }
 
