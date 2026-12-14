@@ -17,6 +17,7 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))  # repo root (pipeline/)
 sys.path.insert(0, str(Path(__file__).resolve().parent))         # evals/ (sibling modules)
 
+import eval_extraction  # noqa: E402
 import eval_gate  # noqa: E402
 import eval_resolution  # noqa: E402
 import eval_scoring  # noqa: E402
@@ -27,6 +28,8 @@ def main() -> int:
     use_llm = "--llm" in sys.argv
 
     results = []
+    print("== extraction hardening ==")
+    results.append(eval_extraction.run(verbose=verbose))
     print("== resolution ==")
     results.append(eval_resolution.run(verbose=verbose))
     print("== scoring ==")

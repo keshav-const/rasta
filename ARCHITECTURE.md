@@ -70,6 +70,13 @@ Every source runs through the same stages (`pipeline/stages/stage1…stage8`), o
 4. **transcript** — for video, fetch captions (`youtube-transcript-api`); for audio, local Whisper.
 5. **extract** — the core LLM call (`gpt-4o-mini`): turn the text into structured entities + claims
    + evidence. One call per source. The immutable result is stored in `sources.raw_extraction`.
+   Source text is treated as untrusted: a system rule plus `_sanitize_transcript` neutralize
+   prompt-injection markers before the call (audit 2.6). Output passes through
+   `pipeline/schema.py → validate_extraction` (audit 2.3) — confidences clamped to `[0,1]`,
+   malformed claims pruned, nameless entities dropped, bad enum values flagged — and the
+   `extraction_metadata` records the model that **actually** answered (post-fallback) plus token
+   usage and latency (audit 2.2). Chunk-merge keeps same-named entities of different type/category
+   distinct (audit 2.1). These are locked by `evals/eval_extraction.py`.
 6. **resolve** — match each extracted entity to a canonical `points_of_interest` row (next section).
 7. **enrich** — (dormant) Google Places for prices/timings; deferred on cost.
 8. **score** — recompute `recommendation_score` for affected entities (section 6).

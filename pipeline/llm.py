@@ -14,6 +14,7 @@ from __future__ import annotations
 import json
 import re
 import time
+from dataclasses import dataclass
 from typing import Any
 
 import requests
@@ -47,6 +48,36 @@ def _pace() -> None:
 
 class LLMError(RuntimeError):
     """Raised when the LLM call fails or returns unusable output."""
+
+
+@dataclass
+class ChatResult:
+    """Raw assistant text plus the metadata needed to audit the call (2.2).
+
+    `model` is the model the provider **actually** answered with (from the response
+    body), which can differ from the requested model after a fallback or provider-side
+    aliasing — this is what gets recorded on the source row, not the configured name.
+    """
+    content: str
+    model: str                    # actual model the provider reported answering with
+    provider_base: str            # base URL that answered (primary vs fallback)
+    provider_index: int           # 0 = primary, 1 = fallback
+    prompt_tokens: int = 0
+    completion_tokens: int = 0
+    total_tokens: int = 0
+    latency_ms: int = 0
+
+    def usage(self) -> dict[str, Any]:
+        """Compact, JSON-serializable record for extraction_metadata / source rows."""
+        return {
+            "model_used": self.model,
+            "provider_base": self.provider_base,
+            "fallback": self.provider_index > 0,
+            "prompt_tokens": self.prompt_tokens,
+            "completion_tokens": self.completion_tokens,
+            "total_tokens": self.total_tokens,
+            "latency_ms": self.latency_ms,
+        }
 
 
 def _extract_json(text: str) -> dict[str, Any]:
@@ -83,7 +114,8 @@ def _extract_json(text: str) -> dict[str, Any]:
 def _request_once(
     base: str, key: str, model: str, system: str, user: str,
     max_tokens: int, temperature: float, max_retries: int, timeout: int,
-) -> str:
+    provider_index: int,
+) -> ChatResult:
     """One provider's request loop. Raises LLMError on failure (so chat() can fall back)."""
     url = f"{base}/chat/completions"
     headers = {"Authorization": f"Bearer {key}", "Content-Type": "application/json"}
@@ -102,6 +134,7 @@ def _request_once(
         _request_counts[base] = _request_counts.get(base, 0) + 1
         if config.get("LLM_COUNT_REQUESTS"):
             print(f"[llm] request #{_request_counts[base]} -> {base}")
+        t0 = time.monotonic()
         try:
             resp = requests.post(url, headers=headers, json=payload, timeout=timeout)
         except requests.RequestException as e:
@@ -119,7 +152,19 @@ def _request_once(
                         "response truncated (finish_reason=length) - "
                         "raise max_tokens or chunk the transcript"
                     )
-                return content
+                usage = data.get("usage") or {}
+                return ChatResult(
+                    content=content,
+                    # The provider echoes the model it actually ran; fall back to the
+                    # requested name only if it omits it.
+                    model=str(data.get("model") or model),
+                    provider_base=base,
+                    provider_index=provider_index,
+                    prompt_tokens=int(usage.get("prompt_tokens") or 0),
+                    completion_tokens=int(usage.get("completion_tokens") or 0),
+                    total_tokens=int(usage.get("total_tokens") or 0),
+                    latency_ms=int((time.monotonic() - t0) * 1000),
+                )
             last_err = f"HTTP {resp.status_code}: {resp.text[:200]}"
             if resp.status_code not in _TRANSIENT_STATUS:
                 raise LLMError(last_err)  # non-transient (bad key, bad model) - fail fast
@@ -134,7 +179,7 @@ def _request_once(
     raise LLMError(f"LLM call failed after {max_retries} attempts - {last_err}")
 
 
-def chat(
+def chat_meta(
     system: str,
     user: str,
     *,
@@ -143,12 +188,14 @@ def chat(
     temperature: float = 0.0,
     max_retries: int = 3,
     timeout: int = 60,
-) -> str:
-    """Call the chat endpoint, return the raw assistant text.
+) -> ChatResult:
+    """Call the chat endpoint; return the assistant text plus call metadata (2.2).
 
     Tries the primary provider, then a fallback (LLM_FALLBACK_* — e.g. Groq, which has a
     separate daily quota) if the primary is rate-limited/exhausted. The model override only
-    applies to the primary; the fallback uses its own model. Raises LLMError if all fail.
+    applies to the primary; the fallback uses its own model. The returned ChatResult records
+    which provider/model actually answered, token usage and latency. Raises LLMError if all
+    providers fail.
     """
     providers: list[tuple[str, str, str]] = [
         (config.llm_base_url(), config.llm_api_key(), model or config.llm_model()),
@@ -166,7 +213,8 @@ def chat(
         if not key:
             continue
         try:
-            return _request_once(base, key, mdl, system, user, max_tokens, temperature, max_retries, timeout)
+            return _request_once(base, key, mdl, system, user, max_tokens,
+                                 temperature, max_retries, timeout, provider_index=i)
         except LLMError as e:
             last_err = e
             if i < len(providers) - 1:
@@ -175,6 +223,17 @@ def chat(
     raise last_err or LLMError("no LLM provider configured")
 
 
+def chat(system: str, user: str, **kwargs: Any) -> str:
+    """Call the chat endpoint, return the raw assistant text (back-compat wrapper)."""
+    return chat_meta(system, user, **kwargs).content
+
+
 def chat_json(system: str, user: str, **kwargs: Any) -> dict[str, Any]:
     """chat() + tolerant JSON parse. Returns a dict."""
     return _extract_json(chat(system, user, **kwargs))
+
+
+def chat_json_meta(system: str, user: str, **kwargs: Any) -> tuple[dict[str, Any], ChatResult]:
+    """chat_meta() + tolerant JSON parse. Returns (parsed_dict, ChatResult)."""
+    res = chat_meta(system, user, **kwargs)
+    return _extract_json(res.content), res
