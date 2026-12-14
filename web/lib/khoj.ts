@@ -154,8 +154,10 @@ export const getPlace = (slug: string) => api<PlaceDetail>(`/v1/places/${encodeU
 
 export const searchPlaces = (q: string, limit = 24) => listPlaces({ q, limit });
 
-/** Like searchPlaces but distinguishes an API outage from a genuinely empty result set. */
+/** Like searchPlaces but distinguishes an API outage from a genuinely empty result set.
+ *  Uncached (revalidate 0): a search should always reflect the live graph, and per-query
+ *  60s caching otherwise shows stale counts right after a data/API change. */
 export const searchPlacesResult = (q: string, limit = 24): Promise<Result<Place[]>> =>
-  apiResult<Place[]>(`/v1/places${qs({ q, limit })}`, 60);
+  apiResult<Place[]>(`/v1/places${qs({ q, limit })}`, 0);
 
 export { API_BASE };
