@@ -116,12 +116,14 @@ export default async function PoiPage({
   const fresh = p.freshness;
   const enduring = !fresh; // cultural/enduring types carry no freshness
 
-  // distinct English facts from the claims (skip Devanagari transcript text + dupes)
-  const DEVANAGARI = /[ऀ-ॿ]/;
+  // Distinct facts from the claims. We keep original-language (e.g. Devanagari) values —
+  // an India cultural graph shouldn't hide Hindi facts (audit P1.6) — and only drop empties
+  // and duplicates. (Claims whose evidence isn't in the source were already quarantined
+  // upstream by the Stage 5 grounding pass, so what reaches here is source-backed.)
   const seen = new Set<string>();
   const facts = p.evidence
     .flatMap((e) => e.claims ?? [])
-    .filter((c) => c.value && !DEVANAGARI.test(c.value))
+    .filter((c) => c.value && c.value.trim())
     .filter((c) => {
       const k = `${c.field}|${c.value}`.toLowerCase();
       if (seen.has(k)) return false;
