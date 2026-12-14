@@ -30,11 +30,11 @@ const nf = new Intl.NumberFormat("en-IN");
 const FEATURES = [
   {
     title: "Provenance, not vibes",
-    body: "Every place cites its independent sources. A trust score (breadth × platform diversity) tells you how corroborated each fact is — no SEO slop, no fake reviews.",
+    body: "Every place cites its independent sources. A corroboration score (breadth × platform diversity) tells you how well-attested each fact is — no SEO slop, no fake reviews.",
   },
   {
-    title: "Freshness as its own axis",
-    body: "Enduring traditions never “expire”; volatile things like restaurants carry a freshness label that decays over time. You always know how current a fact is.",
+    title: "Recency as its own axis",
+    body: "Enduring traditions never “expire”; volatile things like restaurants carry a recency label (how recent their newest source is) that decays over time. You always know how current a fact is.",
   },
   {
     title: "Geo + fuzzy search",
@@ -55,11 +55,11 @@ const SAMPLE = `{
 const CAPABILITIES = [
   {
     tag: "Provenance",
-    title: "Trust as a filterable signal",
-    body: "Every entity carries its source + platform counts and a trust score. Filter with min_sources / min_platforms so a single viral video never passes as verified.",
+    title: "Corroboration as a filterable signal",
+    body: "Every entity carries its source + platform counts and a corroboration score. Filter with min_sources / min_platforms so a single viral video never passes as corroborated.",
   },
   {
-    tag: "Freshness",
+    tag: "Recency",
     title: "Know how current a fact is",
     body: "An orthogonal, type-gated axis: null for enduring traditions, decaying for volatile places. Use fresh_only and max_source_age_days.",
   },
@@ -177,7 +177,7 @@ export default async function DevelopersLanding() {
             Provenance-first cultural data · India
           </p>
           <h1 className="max-w-3xl font-display text-4xl font-semibold leading-tight text-ink sm:text-5xl">
-            A verified cultural graph of India, as one clean REST API.
+            A source-attributed cultural graph of India, as one clean REST API.
           </h1>
           <p className="mt-4 max-w-2xl text-base text-ink-soft">
             8,100+ places <span className="text-ink">and</span> living traditions — festivals,
@@ -264,9 +264,9 @@ export default async function DevelopersLanding() {
             <div className="rounded-2xl border border-line bg-paper-card p-5">
               <h3 className="mb-2 font-display text-base font-semibold text-ink">Every result is receipted</h3>
               <p className="mb-3 text-sm text-ink-soft">
-                <span className="font-medium text-ink">trust</span> = how many independent sources
-                and platforms corroborate a place. <span className="font-medium text-ink">freshness</span>{" "}
-                = how current it is (null for enduring traditions).
+                <span className="font-medium text-ink">trust</span> = a corroboration score: how many
+                independent sources and platforms back a place. <span className="font-medium text-ink">freshness</span>{" "}
+                = recency — the date of its most recent source (null for enduring traditions).
               </p>
               <pre className="overflow-x-auto rounded-lg border border-line bg-paper p-3 font-mono text-[11px] leading-relaxed text-ink-soft">
                 {SAMPLE}

@@ -303,7 +303,7 @@ function VerifyScene() {
         </div>
       ))}
       <p className="uc-fade mt-auto text-[10px] text-ink-mute" style={{ animationDelay: "3.2s" }}>
-        4 claims in → 2 verified shipped. single-source noise dropped automatically.
+        4 claims in → 2 corroborated shipped. single-source noise dropped automatically.
       </p>
     </div>
   );
@@ -325,7 +325,7 @@ const USE_CASES: UC[] = [
   {
     id: "reco",
     audience: "Recommendation apps",
-    title: "Ground a culture recommender in verified data",
+    title: "Ground a culture recommender in multi-source data",
     ship: "picks backed by independent sources, not SEO slop — the TasteTrail × Qloo pattern.",
     url: "tastetrail.app/for-you",
     path: "/v1/places?type=cultural&min_sources=2&sort=trust",
@@ -360,9 +360,9 @@ const USE_CASES: UC[] = [
   },
   {
     id: "verify",
-    audience: "Trust & content layers",
+    audience: "Corroboration & content layers",
     title: "Show only facts corroborated across platforms",
-    ship: "a layer that drops single-source and unverified claims before they ship.",
+    ship: "a layer that drops single-source and uncorroborated claims before they ship.",
     url: "cms.yoursite.com/review",
     path: "/v1/places?city=jaipur&min_platforms=2&sort=trust",
     Scene: VerifyScene,

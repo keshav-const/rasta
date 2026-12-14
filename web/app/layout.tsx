@@ -4,7 +4,7 @@ import "./globals.css";
 export const metadata: Metadata = {
   title: "Khoj — cultural data API for India",
   description:
-    "A provenance-first API over a verified cultural graph of India. Every result cites its independent sources, with a trust score and freshness.",
+    "A provenance-first API over a multi-source cultural graph of India. Every result cites its independent sources, with a corroboration score and the date of its most recent source.",
 };
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {

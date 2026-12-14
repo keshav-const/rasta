@@ -99,7 +99,7 @@ function PlaceCard({ p }: { p: Place }) {
       </div>
       <div className="mt-3">
         <div className="mb-1 flex items-center justify-between text-[11px] text-ink-soft">
-          <span>Trust</span>
+          <span>Corroboration</span>
           <span className="font-mono text-ink">{(p.trust?.score ?? 0).toFixed(2)}</span>
         </div>
         <div className="h-1.5 w-full overflow-hidden rounded-full bg-line">

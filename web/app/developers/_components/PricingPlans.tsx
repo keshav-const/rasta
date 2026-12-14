@@ -36,9 +36,9 @@ function features(plan: PlanInfo, variant: Variant): string[] {
     plan.fullEvidence ? "Full source evidence on every result" : "Core response fields",
   ];
   const extra: Record<PlanId, string[]> = {
-    free: ["Keyless trial — no card required", "Trust & freshness signals"],
+    free: ["Keyless trial — no card required", "Corroboration & recency signals"],
     pro: [
-      "Trust, freshness, geo & fuzzy search",
+      "Corroboration, recency, geo & fuzzy search",
       variant === "full" ? `Monthly, or a one-time ${ONE_TIME_DAYS}-day pass` : "Cancel anytime",
     ],
     enterprise: ["Custom SLAs & priority support", "Volume pricing"],

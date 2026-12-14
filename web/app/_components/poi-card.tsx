@@ -20,7 +20,7 @@ export function PoiCard({ poi }: { poi: Poi }) {
         </div>
         {poi.verification_status === "community_verified" && (
           <div className="absolute left-3 top-3 rounded-full bg-paper/90 px-2 py-0.5 font-mono text-[10px] uppercase tracking-wider text-teal backdrop-blur">
-            ✓ verified
+            ✓ reviewed
           </div>
         )}
         <div className="pointer-events-none absolute inset-x-0 bottom-0 h-16 bg-gradient-to-t from-black/25 to-transparent" />

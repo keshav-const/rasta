@@ -45,7 +45,7 @@ export default async function Home() {
           <Reveal>
             <div className="mb-6 inline-flex items-center gap-2 rounded-full bg-paper/12 px-3.5 py-1.5 font-mono text-[11px] uppercase tracking-[0.25em] text-paper ring-1 ring-paper/25">
               <span className="h-1.5 w-1.5 animate-pulse rounded-full bg-vermilion" />
-              A verified cultural graph · India
+              A source-attributed cultural graph · India
             </div>
           </Reveal>
           <Reveal>

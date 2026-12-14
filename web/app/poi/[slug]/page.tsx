@@ -150,7 +150,7 @@ export default async function PoiPage({ params }: { params: Promise<{ slug: stri
           <div className="mt-6 grid gap-4 rounded-2xl border border-line bg-paper-card p-5 sm:grid-cols-[1fr_auto]">
             <div>
               <div className="mb-1 flex items-center justify-between text-xs text-ink-soft">
-                <span>Trust — how well-corroborated this is</span>
+                <span>Corroboration — independent sources that agree</span>
                 <span className="font-mono text-ink">{(p.trust?.score ?? 0).toFixed(2)}</span>
               </div>
               <div className="h-2 w-full overflow-hidden rounded-full bg-line">
@@ -161,9 +161,9 @@ export default async function PoiPage({ params }: { params: Promise<{ slug: stri
                 <span className="font-medium text-ink">{p.trust.platforms} platforms</span>
                 {platforms.length > 0 && <> — {platforms.map(pretty).join(", ")}</>}.
                 {enduring ? (
-                  <> An enduring tradition, so it carries no freshness label.</>
+                  <> An enduring tradition, so it carries no recency label.</>
                 ) : fresh ? (
-                  <> Freshness: <span className="font-medium text-ink">{fresh.label}</span>.</>
+                  <> Most recent source: <span className="font-medium text-ink">{fresh.label}</span>.</>
                 ) : null}
               </p>
             </div>
