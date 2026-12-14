@@ -3,6 +3,7 @@ import { describe, it, expect, vi, beforeEach } from "vitest";
 // A tiny chainable Supabase stub: every builder method returns `this`, and awaiting the
 // builder pops the next scripted { data?, error? } off a queue — one per terminal await.
 let queue: any[] = [];
+let lastUpdate: any = null;
 function makeAdmin() {
   const b: any = new Proxy(
     {
@@ -11,15 +12,22 @@ function makeAdmin() {
         return Promise.resolve(next).then(resolve, reject);
       },
     },
-    { get: (t: any, p) => (p in t ? t[p] : () => b) }
+    {
+      get: (t: any, p) => {
+        if (p in t) return t[p];
+        if (p === "update") return (payload: any) => ((lastUpdate = payload), b);
+        return () => b;
+      },
+    }
   );
   return b;
 }
 vi.mock("./supabase", () => ({ supabaseAdmin: () => makeAdmin() }));
 
-import { claimWebhookEvent } from "./billing";
+import { claimWebhookEvent, syncUserEntitlement } from "./billing";
 
 const now = () => new Date().toISOString();
+const future = () => new Date(Date.now() + 86_400_000).toISOString();
 
 describe("claimWebhookEvent — webhook processing state machine (audit P0.1)", () => {
   beforeEach(() => {
@@ -86,5 +94,46 @@ describe("claimWebhookEvent — webhook processing state machine (audit P0.1)", 
     ];
     const r = await claimWebhookEvent("evt_old", "sub_1", 1000); // this event is at t=1000s
     expect(r).toEqual({ outcome: "claimed", isLatest: false });
+  });
+});
+
+describe("syncUserEntitlement — effective entitlement from all grants (audit P0.4)", () => {
+  beforeEach(() => {
+    queue = [];
+    lastUpdate = null;
+  });
+
+  it("an active subscription wins with no expiry (a one-time grant can't shorten it)", async () => {
+    queue = [
+      { data: [{ plan: "pro", status: "active" }], error: null }, // subscriptions
+      { data: [{ plan: "pro", expires_at: future() }], error: null }, // a one-time payment also exists
+      { error: null }, // api_keys update
+    ];
+    const state = await syncUserEntitlement("user_1");
+    expect(state).toEqual({ plan: "pro", expiresAt: null });
+    expect(lastUpdate).toEqual({ plan: "pro", plan_expires_at: null });
+  });
+
+  it("no subscription but a valid one-time purchase -> pro until its expiry (not revoked)", async () => {
+    const exp = future();
+    queue = [
+      { data: [], error: null }, // no active subscription (e.g. just cancelled)
+      { data: [{ plan: "pro", expires_at: exp }], error: null }, // unexpired one-time payment
+      { error: null },
+    ];
+    const state = await syncUserEntitlement("user_1");
+    expect(state).toEqual({ plan: "pro", expiresAt: exp });
+    expect(lastUpdate).toEqual({ plan: "pro", plan_expires_at: exp });
+  });
+
+  it("no grants -> free", async () => {
+    queue = [
+      { data: [], error: null },
+      { data: [], error: null },
+      { error: null },
+    ];
+    const state = await syncUserEntitlement("user_1");
+    expect(state).toEqual({ plan: "free", expiresAt: null });
+    expect(lastUpdate).toEqual({ plan: "free", plan_expires_at: null });
   });
 });

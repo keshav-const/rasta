@@ -6,8 +6,6 @@ import { ONE_TIME_DAYS, type PlanId } from "./plans";
 // column on a user's api_keys (which the Go API reads per-request). So "applying" a
 // plan = stamping that column. The subscriptions table is the source of truth + audit.
 
-const ACTIVE = new Set(["active", "authenticated", "charged"]);
-
 /** A user's effective billing state: the plan plus, for a one-time purchase, when it
  *  lapses (null = recurring subscription or free, no expiry). */
 export type PlanState = { plan: PlanId; expiresAt: string | null };
@@ -73,6 +71,19 @@ export async function applyPlanToKeys(
   if (error) throw error;
 }
 
+/** Recompute the user's EFFECTIVE entitlement from all valid grants and stamp their keys
+ *  with it (audit P0.4). This is the single, idempotent write path for plan changes: rather
+ *  than each webhook stamping its own local view (so a subscription cancel could wipe a
+ *  still-valid one-time grant, or a one-time purchase could add an expiry over an active
+ *  subscription), every grant/cancel/expiry recomputes `getUserPlanState` — which already
+ *  encodes the precedence (active subscription > unexpired one-time > free) — and applies
+ *  that. Duplicate and reordered events therefore converge to the same state. */
+export async function syncUserEntitlement(userId: string): Promise<PlanState> {
+  const state = await getUserPlanState(userId);
+  await applyPlanToKeys(userId, state.plan, state.expiresAt);
+  return state;
+}
+
 /** Record a freshly-created one-time Order (status 'created') so the webhook can map the
  *  captured payment back to this user. Expiry is set later, on capture. */
 export async function recordPayment(
@@ -123,7 +134,9 @@ export async function applyOneTimePlan(
     .eq("razorpay_order_id", orderId);
   if (upErr) throw upErr;
 
-  await applyPlanToKeys(row.user_id as string, (row.plan as PlanId) ?? "pro", expiresAt);
+  // Recompute from all grants, not just this payment — an active subscription still wins
+  // (no expiry), so a one-time purchase never shortens it (audit P0.4).
+  await syncUserEntitlement(row.user_id as string);
   return { matched: true };
 }
 
@@ -170,8 +183,9 @@ export async function applySubscriptionEvent(
     .eq("razorpay_subscription_id", subscriptionId);
   if (updErr) throw updErr;
 
-  const plan = (row.plan as PlanId) ?? "pro";
-  await applyPlanToKeys(row.user_id as string, ACTIVE.has(status) ? plan : "free");
+  // Recompute from all grants — cancelling/ending this subscription must NOT revoke a
+  // separate still-valid one-time purchase, which getUserPlanState falls through to (P0.4).
+  await syncUserEntitlement(row.user_id as string);
   return { matched: true };
 }
 
