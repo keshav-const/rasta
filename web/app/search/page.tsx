@@ -5,7 +5,7 @@ import { PageTexture } from "@/app/_components/PageTexture";
 import { Reveal } from "@/app/_components/reveal";
 import { EntityCard } from "@/app/_components/EntityCard";
 import SearchBox from "@/app/_components/SearchBox";
-import { searchPlaces, type Place } from "@/lib/khoj";
+import { searchPlacesResult, type Place, type Result } from "@/lib/khoj";
 
 export const dynamic = "force-dynamic";
 export const metadata: Metadata = { title: "Search — Khoj" };
@@ -17,7 +17,10 @@ export default async function SearchPage({
 }) {
   const { q = "" } = await searchParams;
   const query = q.trim();
-  const results = query ? ((await searchPlaces(query, 36)) as Place[] | null) ?? [] : [];
+  const res: Result<Place[]> = query
+    ? await searchPlacesResult(query, 36)
+    : { ok: true, data: [] };
+  const results = res.ok ? res.data : [];
 
   return (
     <div className="min-h-screen">
@@ -39,7 +42,16 @@ export default async function SearchPage({
           />
         </Reveal>
 
-        {query && (
+        {query && !res.ok && (
+          <Reveal>
+            <div className="mt-8 rounded-xl border border-vermilion-soft bg-vermilion-soft/40 px-4 py-3 text-sm text-ink">
+              Couldn’t reach the search service just now. This is a temporary hiccup, not a
+              missing result — please try again in a moment.
+            </div>
+          </Reveal>
+        )}
+
+        {query && res.ok && (
           <Reveal>
             <p className="mt-8 text-sm text-ink-soft">
               {results.length > 0 ? (

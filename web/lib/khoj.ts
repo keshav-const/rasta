@@ -81,6 +81,25 @@ async function api<T>(path: string, revalidate = 60): Promise<T | null> {
   }
 }
 
+/**
+ * Typed result for callers that must tell "the API is unreachable" apart from "the query
+ * genuinely has no results". The plain `api()` above collapses both into `null`, which made
+ * pages render "no matches" during an outage (audit 3.1/4.1). Prefer this for user-facing
+ * search/listing surfaces where that distinction changes the message shown.
+ */
+export type Result<T> = { ok: true; data: T } | { ok: false; error: "unreachable" };
+
+async function apiResult<T>(path: string, revalidate = 60): Promise<Result<T>> {
+  try {
+    const r = await fetch(`${API_BASE}${path}`, { next: { revalidate }, headers: authHeaders() });
+    if (!r.ok) return { ok: false, error: "unreachable" };
+    const j = (await r.json()) as Envelope<T>;
+    return { ok: true, data: j.data };
+  } catch {
+    return { ok: false, error: "unreachable" };
+  }
+}
+
 /** Full envelope when the caller needs meta (e.g. total count for pagination). */
 async function apiEnvelope<T>(path: string, revalidate = 60): Promise<Envelope<T> | null> {
   try {
@@ -134,5 +153,9 @@ export function listPlacesWithMeta(opts: PlaceQuery = {}) {
 export const getPlace = (slug: string) => api<PlaceDetail>(`/v1/places/${encodeURIComponent(slug)}`, 60);
 
 export const searchPlaces = (q: string, limit = 24) => listPlaces({ q, limit });
+
+/** Like searchPlaces but distinguishes an API outage from a genuinely empty result set. */
+export const searchPlacesResult = (q: string, limit = 24): Promise<Result<Place[]>> =>
+  apiResult<Place[]>(`/v1/places${qs({ q, limit })}`, 60);
 
 export { API_BASE };
