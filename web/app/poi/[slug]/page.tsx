@@ -39,11 +39,14 @@ const platformMeta = (p: string) => PLATFORM[p] ?? { label: pretty(p), glyph: "�
 
 export async function generateMetadata({
   params,
+  searchParams,
 }: {
   params: Promise<{ slug: string }>;
+  searchParams: Promise<{ city?: string }>;
 }): Promise<Metadata> {
   const { slug } = await params;
-  const p = await getPlace(slug);
+  const { city } = await searchParams;
+  const p = await getPlace(slug, city);
   if (!p) return { title: "Not found — Khoj" };
   return {
     title: `${p.name} — ${pretty(p.city)} · Khoj`,
@@ -97,9 +100,16 @@ function SourceRow({ e }: { e: Evidence }) {
   );
 }
 
-export default async function PoiPage({ params }: { params: Promise<{ slug: string }> }) {
+export default async function PoiPage({
+  params,
+  searchParams,
+}: {
+  params: Promise<{ slug: string }>;
+  searchParams: Promise<{ city?: string }>;
+}) {
   const { slug } = await params;
-  const p = await getPlace(slug);
+  const { city } = await searchParams;
+  const p = await getPlace(slug, city);
   if (!p) notFound();
 
   const trustPct = Math.round((p.trust?.score ?? 0) * 100);

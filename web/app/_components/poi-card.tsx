@@ -7,7 +7,7 @@ export function PoiCard({ poi }: { poi: Poi }) {
   const desc = (poi.specialities ?? []).slice(0, 3).join(" · ");
   return (
     <Link
-      href={`/poi/${poi.slug}`}
+      href={`/poi/${poi.slug}${poi.destinations?.slug ? `?city=${encodeURIComponent(poi.destinations.slug)}` : ""}`}
       className="lift group flex h-full flex-col overflow-hidden rounded-3xl border border-line bg-paper-card transition-colors hover:border-vermilion/50"
     >
       <div className="relative overflow-hidden">

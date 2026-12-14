@@ -8,7 +8,7 @@ export function EntityCard({ p, showCity = true }: { p: Place; showCity?: boolea
   const fresh = p.freshness;
   return (
     <Link
-      href={`/poi/${p.slug}`}
+      href={`/poi/${p.slug}${p.city ? `?city=${encodeURIComponent(p.city)}` : ""}`}
       className="group block rounded-2xl border border-line bg-paper-card p-4 transition hover:border-ink/30 hover:shadow-[0_18px_40px_-28px_rgba(23,20,15,.5)]"
     >
       <div className="flex items-start justify-between gap-2">

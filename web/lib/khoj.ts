@@ -150,7 +150,13 @@ export function listPlacesWithMeta(opts: PlaceQuery = {}) {
   return apiEnvelope<Place[]>(`/v1/places${qs({ ...opts })}`, 60);
 }
 
-export const getPlace = (slug: string) => api<PlaceDetail>(`/v1/places/${encodeURIComponent(slug)}`, 60);
+// Pass `city` (the destination slug) when it's known so a slug shared across cities resolves
+// to the right entity — slugs are unique only per destination (audit P0.3).
+export const getPlace = (slug: string, city?: string) =>
+  api<PlaceDetail>(
+    `/v1/places/${encodeURIComponent(slug)}${city ? `?city=${encodeURIComponent(city)}` : ""}`,
+    60,
+  );
 
 export const searchPlaces = (q: string, limit = 24) => listPlaces({ q, limit });
 
