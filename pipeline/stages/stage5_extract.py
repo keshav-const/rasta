@@ -15,6 +15,7 @@ from dataclasses import dataclass, field
 from typing import Any
 
 from .. import config, llm, schema
+from ..normalize import canonical_destination
 
 _SYSTEM = (
     "You are a travel intelligence extraction system. You analyze YouTube video "
@@ -170,6 +171,70 @@ def _sanitize_transcript(transcript: str) -> str:
         text = pat.sub(_NEUTRALIZED, text)
     return text
 
+
+# --- P1.3 claim grounding -----------------------------------------------------
+# Schema validation proves a claim is well-formed; grounding proves its `evidence`
+# quote actually occurs in the source transcript (the whole "every claim cites its
+# source" promise). A claim whose quote can't be found is QUARANTINED — moved off the
+# entity's `claims` into `unsupported_claims` with a reason — so it never becomes
+# displayed, scored evidence. Matching is normalization-tolerant (lowercase, punctuation
+# stripped, whitespace collapsed, Unicode letters kept so Hindi/Devanagari survives) with
+# a token-overlap fallback for light paraphrase/auto-caption garble. Regex injection
+# sanitization is defense-in-depth; this is the actual source-to-claim lineage check.
+MIN_EVIDENCE_CHARS = 12      # shorter quotes can't be verified reliably -> flagged, not dropped
+GROUND_OVERLAP = 0.6         # fraction of evidence tokens that must appear in the transcript
+
+
+def _normalize_for_match(text: str) -> str:
+    """Lowercase, drop punctuation (keep Unicode letters/digits), collapse whitespace."""
+    t = (text or "").lower()
+    t = re.sub(r"\[\d+\]", " ", t)          # strip [seconds] transcript markers
+    t = re.sub(r"[^\w\s]", " ", t, flags=re.UNICODE)
+    return re.sub(r"\s+", " ", t).strip()
+
+
+def _token_overlap(evidence_norm: str, transcript_tokens: set[str]) -> float:
+    toks = [w for w in evidence_norm.split() if len(w) > 1]
+    if not toks:
+        return 0.0
+    hit = sum(1 for w in toks if w in transcript_tokens)
+    return hit / len(toks)
+
+
+def _ground_claims(data: dict[str, Any], transcript: str) -> dict[str, int]:
+    """Verify each claim's evidence quote against the transcript; quarantine the unsupported.
+
+    Returns counts for extraction_metadata. Mutates `data` in place: grounded claims keep a
+    `grounding="grounded"` marker and stay in `claims`; unverifiable-short claims are flagged
+    but kept; claims whose quote isn't in the source move to the entity's `unsupported_claims`.
+    """
+    norm_tx = _normalize_for_match(transcript)
+    tx_tokens = set(norm_tx.split())
+    grounded = quarantined = unverifiable = 0
+
+    for e in data.get("entities", []) or []:
+        kept: list[dict[str, Any]] = []
+        rejected: list[dict[str, Any]] = list(e.get("unsupported_claims") or [])
+        for c in e.get("claims", []) or []:
+            ev = _normalize_for_match(str(c.get("evidence") or ""))
+            if len(ev) < MIN_EVIDENCE_CHARS:
+                c["grounding"] = "unverifiable_short"
+                unverifiable += 1
+                kept.append(c)
+            elif ev in norm_tx or _token_overlap(ev, tx_tokens) >= GROUND_OVERLAP:
+                c["grounding"] = "grounded"
+                grounded += 1
+                kept.append(c)
+            else:
+                c["grounding"] = "quote_not_in_source"
+                quarantined += 1
+                rejected.append(c)
+        e["claims"] = kept
+        if rejected:
+            e["unsupported_claims"] = rejected
+
+    return {"grounded": grounded, "quarantined": quarantined, "unverifiable_short": unverifiable}
+
 # Videos longer/denser than this (transcript chars) are chunked up front to
 # avoid output-token truncation on many-entity listicles.
 CHUNK_TRIGGER_CHARS = 9000
@@ -261,6 +326,8 @@ def extract(*, video_id, title, channel, upload_date, content_type,
     """Single-call extraction. Raises llm.LLMError (incl. truncation) on failure."""
     data, res = _call_extract(video_id, title, channel, upload_date, content_type,
                               destinations, language, transcript, max_tokens)
+    grounding = _ground_claims(data, transcript)  # P1.3: verify quotes against the source
+    data.setdefault("extraction_metadata", {})["grounding"] = grounding
     return _result(data, chunks=1, calls=[res])
 
 
@@ -373,16 +440,43 @@ def _category_compatible(e1: dict[str, Any], e2: dict[str, Any]) -> bool:
     return True
 
 
+def _norm_dest(dest: Any) -> str:
+    """Canonical destination slug for comparison, falling back to a normalized string."""
+    d = str(dest or "").strip()
+    if not d:
+        return ""
+    return canonical_destination(d) or _norm_area(d)
+
+
+def _destination_compatible(e1: dict[str, Any], e2: dict[str, Any]) -> bool:
+    """Destination tie-breaker (2.1 / P1.1): never merge two same-named entities that name
+    DIFFERENT known destinations (e.g. a 'Mall Road' in Shimla vs one in Nainital). A blank
+    destination on either side is treated as compatible (unknown, not conflicting) — so a
+    missing destination can't bridge two conflicting known ones, since that needs both sides
+    present and unequal to block, and here only one side is known."""
+    d1, d2 = _norm_dest((e1.get("location") or {}).get("destination")), \
+        _norm_dest((e2.get("location") or {}).get("destination"))
+    if d1 and d2 and d1 != d2:
+        return False
+    return True
+
+
 def _entities_mergeable(e1: dict[str, Any], e2: dict[str, Any]) -> bool:
-    """Within-video dedup predicate: same area (or wildcard) AND same type/category.
+    """Within-video dedup predicate: same destination (or unknown) AND same area (or wildcard)
+    AND same type/category.
 
     The audit (2.1) flagged that area-only matching merged distinct same-named entities;
-    requiring type/category agreement — and refusing to merge two bare, area-less names
-    of different categories — closes that gap while still collapsing chunk-overlap dupes.
+    requiring destination + type/category agreement — and refusing to merge two bare, area-less
+    names of different categories or cities — closes that gap while still collapsing the
+    chunk-overlap duplicates that share a video's single place.
     """
     area1 = ((e1.get("location") or {}).get("area") or "")
     area2 = ((e2.get("location") or {}).get("area") or "")
-    return _area_compatible(area1, area2) and _category_compatible(e1, e2)
+    return (
+        _destination_compatible(e1, e2)
+        and _area_compatible(area1, area2)
+        and _category_compatible(e1, e2)
+    )
 
 
 def _merge(results: list[dict[str, Any]]) -> dict[str, Any]:
@@ -485,7 +579,11 @@ def extract_chunked(*, video_id, title, channel, upload_date, content_type,
                                   destinations, language, chunk, max_tokens)
         results.append(data)
         calls.append(res)
-    return _result(_merge(results), chunks=len(chunks), calls=calls)
+    merged = _merge(results)
+    # Ground against the FULL transcript (a claim's quote may sit in any chunk).
+    grounding = _ground_claims(merged, transcript)  # P1.3
+    merged.setdefault("extraction_metadata", {})["grounding"] = grounding
+    return _result(merged, chunks=len(chunks), calls=calls)
 
 
 def extract_auto(*, video_id, title, channel, upload_date, content_type,

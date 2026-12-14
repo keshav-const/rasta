@@ -75,8 +75,12 @@ Every source runs through the same stages (`pipeline/stages/stage1…stage8`), o
    `pipeline/schema.py → validate_extraction` (audit 2.3) — confidences clamped to `[0,1]`,
    malformed claims pruned, nameless entities dropped, bad enum values flagged — and the
    `extraction_metadata` records the model that **actually** answered (post-fallback) plus token
-   usage and latency (audit 2.2). Chunk-merge keeps same-named entities of different type/category
-   distinct (audit 2.1). These are locked by `evals/eval_extraction.py`.
+   usage and latency (audit 2.2). Chunk-merge keeps same-named entities of a different
+   type/category **or destination** distinct (audit 2.1 / P1.1). Finally a **grounding** pass
+   (audit P1.3) checks each claim's `evidence` quote against the source transcript
+   (normalization-tolerant, Unicode-aware so Devanagari survives) and **quarantines** any claim
+   whose quote isn't in the source into `unsupported_claims`, so only source-backed claims become
+   displayed, scored evidence. All of this is locked by `evals/eval_extraction.py`.
 6. **resolve** — match each extracted entity to a canonical `points_of_interest` row (next section).
 7. **enrich** — (dormant) Google Places for prices/timings; deferred on cost.
 8. **score** — recompute `recommendation_score` for affected entities (section 6).
