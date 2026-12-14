@@ -18,28 +18,33 @@ export type PlanState = { plan: PlanId; expiresAt: string | null };
 export async function getUserPlanState(userId: string): Promise<PlanState> {
   const admin = supabaseAdmin();
 
-  // 1. active recurring subscription -> pro, no expiry (lifetime managed by webhooks)
-  const { data: subs, error: subErr } = await admin
-    .from("subscriptions")
-    .select("plan,status")
-    .eq("user_id", userId)
-    .in("status", ["active", "authenticated", "charged"])
-    .order("created_at", { ascending: false })
-    .limit(1);
+  // Both lookups are independent, so fire them together and apply precedence below —
+  // one round-trip of latency instead of two on every plan check (incl. dashboard load).
+  const [{ data: subs, error: subErr }, { data: pays, error: payErr }] = await Promise.all([
+    // 1. active recurring subscription -> pro, no expiry (lifetime managed by webhooks)
+    admin
+      .from("subscriptions")
+      .select("plan,status")
+      .eq("user_id", userId)
+      .in("status", ["active", "authenticated", "charged"])
+      .order("created_at", { ascending: false })
+      .limit(1),
+    // 2. a paid one-time purchase still within its window -> pro until expires_at
+    admin
+      .from("payments")
+      .select("plan,expires_at")
+      .eq("user_id", userId)
+      .eq("status", "paid")
+      .gt("expires_at", new Date().toISOString())
+      .order("expires_at", { ascending: false })
+      .limit(1),
+  ]);
+
   // Never silently fall through to "free" on a DB error — that would downgrade a
   // paying user's view. Surface it so the caller can retry / show an error.
   if (subErr) throw subErr;
   if (subs?.[0]) return { plan: (subs[0].plan as PlanId) ?? "pro", expiresAt: null };
 
-  // 2. else: a paid one-time purchase still within its window -> pro until expires_at
-  const { data: pays, error: payErr } = await admin
-    .from("payments")
-    .select("plan,expires_at")
-    .eq("user_id", userId)
-    .eq("status", "paid")
-    .gt("expires_at", new Date().toISOString())
-    .order("expires_at", { ascending: false })
-    .limit(1);
   if (payErr) throw payErr;
   if (pays?.[0]) return { plan: (pays[0].plan as PlanId) ?? "pro", expiresAt: pays[0].expires_at as string };
 
