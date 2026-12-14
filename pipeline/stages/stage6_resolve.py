@@ -40,6 +40,30 @@ def _clean_stance(s: Any) -> str:
     return s if s in _VALID_STANCES else "mentioned"
 
 
+_PHYSICAL_TYPES = {"poi", "activity"}
+
+
+def _type_group(entity_type: Any) -> str:
+    """Collapse physical types into one group; each cultural type is its own group."""
+    t = str(entity_type or "poi").strip().lower()
+    return "physical" if t in _PHYSICAL_TYPES else t
+
+
+def _types_compatible(entity: dict[str, Any], poi: dict[str, Any]) -> bool:
+    """Category/type ambiguity guard (P1.2): a same-name candidate whose kind conflicts with
+    the extracted mention (e.g. extracting a temple but matching a same-named restaurant, or a
+    cuisine vs a POI) is NOT the same entity. Different type group, or a different concrete
+    poi_category when both are set, blocks an auto-link; a blank category on either side is
+    treated as compatible (unknown, not conflicting)."""
+    if _type_group(entity.get("entity_type")) != _type_group(poi.get("entity_type")):
+        return False
+    c1 = str(entity.get("poi_category") or "").strip().lower()
+    c2 = str(poi.get("poi_category") or "").strip().lower()
+    if c1 and c2 and c1 != c2:
+        return False
+    return True
+
+
 def _write_evidence_and_log(
     conn, *, entity_id, source_id, entity, match_type, confidence, source_meta, notes=""
 ):
@@ -166,17 +190,35 @@ def resolve_entity(
 
     ex = db.find_poi_exact(conn, dest_id, norm)
     if ex:
-        match_id, match_type, confidence = ex["id"], "exact", 0.97
+        # Same name AND compatible kind -> link; same name but conflicting type/category
+        # (e.g. a temple vs a same-named restaurant) is a different entity -> review (P1.2).
+        if _types_compatible(entity, ex):
+            match_id, match_type, confidence = ex["id"], "exact", 0.97
+        else:
+            _queue_review(conn, source_id=source_id, entity=entity, suggested_id=ex["id"],
+                          confidence=0.97, reason="type_category_mismatch:exact")
+            return "review:type_mismatch"
     else:
         al = db.find_alias(conn, norm, dest_id)
-        if al:
+        if al and _types_compatible(entity, al):
             match_id, match_type, confidence = al["canonical_entity_id"], "alias", 0.9
+        elif al:
+            _queue_review(conn, source_id=source_id, entity=entity,
+                          suggested_id=al["canonical_entity_id"], confidence=0.9,
+                          reason="type_category_mismatch:alias")
+            return "review:type_mismatch"
         else:
             best, best_sim = None, 0.0
             for poi in db.list_pois_for_destination(conn, dest_id):
                 sim = similarity(norm, poi["normalized_name"] or "")
                 if sim > best_sim:
                     best, best_sim = poi, sim
+            if best and not _types_compatible(entity, best) and best_sim >= FUZZY_REVIEW:
+                # A strong name match to a different KIND of entity — never auto-link; review.
+                _queue_review(conn, source_id=source_id, entity=entity,
+                              suggested_id=best["id"], confidence=round(best_sim, 2),
+                              reason="type_category_mismatch:fuzzy")
+                return "review:type_mismatch"
             if best and best_sim >= FUZZY_AUTO:
                 match_id, match_type, confidence = best["id"], "fuzzy", round(best_sim, 2)
             elif best and best_sim >= FUZZY_REVIEW:

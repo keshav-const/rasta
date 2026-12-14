@@ -23,7 +23,11 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 
 from pipeline.normalize import normalize, similarity  # noqa: E402
-from pipeline.stages.stage6_resolve import FUZZY_AUTO, FUZZY_REVIEW  # noqa: E402
+from pipeline.stages.stage6_resolve import (  # noqa: E402
+    FUZZY_AUTO,
+    FUZZY_REVIEW,
+    _types_compatible,
+)
 
 DATA = Path(__file__).resolve().parent / "data" / "resolution_pairs.jsonl"
 
@@ -57,18 +61,35 @@ def run(verbose: bool = False) -> dict:
             flag = "  <-- FALSE MERGE" if (c["gold"] == "different" and pred == "link") else ""
             print(f"{c['gold']:<10} {pred:<9} {sim:>5.2f}  {c['a']!r} ~ {c['b']!r}{flag}")
 
+    # P1.2: a same-name candidate of a conflicting kind must NOT be auto-linkable.
+    type_checks = [
+        # (extracted, candidate, expected_compatible)
+        ({"entity_type": "poi", "poi_category": "temple"},
+         {"entity_type": "poi", "poi_category": "restaurant"}, False),   # temple vs restaurant
+        ({"entity_type": "cuisine"},
+         {"entity_type": "poi", "poi_category": "restaurant"}, False),   # dish vs place
+        ({"entity_type": "poi", "poi_category": "cafe"},
+         {"entity_type": "activity", "poi_category": "cafe"}, True),     # physical group, same cat
+        ({"entity_type": "poi", "poi_category": "restaurant"},
+         {"entity_type": "poi", "poi_category": None}, True),            # unknown cat -> compatible
+    ]
+    type_ok = all(_types_compatible(a, b) is exp for a, b, exp in type_checks)
+    if verbose and not type_ok:
+        print("  P1.2 type-compatibility check FAILED")
+
     same_caught = (same_linked_or_review / same_total) if same_total else 1.0
     return {
         "name": "resolution",
         "cases": len(cases),
         "false_auto_merges": len(false_merges),
         "same_caught_rate": round(same_caught, 3),
+        "type_compat_ok": type_ok,
         "thresholds": {"auto": FUZZY_AUTO, "review": FUZZY_REVIEW},
         # Pass gates: (1) ZERO silent over-merges is the hard invariant for a provenance
         # product; (2) we catch (link or review) >=65% of true-same pairs by string alone.
         # The rest are genuine aliases/reorderings the alias table handles (Howrah Bridge /
         # Rabindra Setu has 0 string overlap; "Meenakshi Amman" vs "Sri Meenakshi" reorders).
-        "passed": len(false_merges) == 0 and same_caught >= 0.65,
+        "passed": len(false_merges) == 0 and same_caught >= 0.65 and type_ok,
         "detail_false_merges": [f"{c['a']!r}~{c['b']!r} sim={s:.2f}" for c, s in false_merges],
     }
 

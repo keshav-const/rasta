@@ -207,7 +207,8 @@ def find_poi_exact(
     conn: psycopg.Connection, destination_id: str, normalized_name: str
 ) -> dict[str, Any] | None:
     return conn.execute(
-        "select id, name, normalized_name, area_id from points_of_interest "
+        "select id, name, normalized_name, area_id, entity_type, poi_category "
+        "from points_of_interest "
         "where destination_id=%s and normalized_name=%s",
         (destination_id, normalized_name),
     ).fetchone()
@@ -218,7 +219,8 @@ def list_pois_for_destination(
 ) -> list[dict[str, Any]]:
     """All POIs in a destination (for in-Python fuzzy matching; dataset is small)."""
     return conn.execute(
-        "select id, name, normalized_name, area_id from points_of_interest "
+        "select id, name, normalized_name, area_id, entity_type, poi_category "
+        "from points_of_interest "
         "where destination_id=%s",
         (destination_id,),
     ).fetchall()
@@ -237,7 +239,7 @@ def find_alias(
     if destination_id is not None:
         return conn.execute(
             """
-            select a.canonical_entity_id
+            select a.canonical_entity_id, p.entity_type, p.poi_category
               from entity_aliases a
               join points_of_interest p on p.id = a.canonical_entity_id
              where a.normalized_alias = %s
