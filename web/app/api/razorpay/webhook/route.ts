@@ -1,5 +1,11 @@
 import { verifyWebhookSignature } from "@/lib/razorpay";
-import { applySubscriptionEvent, applyOneTimePlan, claimWebhookEvent } from "@/lib/billing";
+import {
+  applySubscriptionEvent,
+  applyOneTimePlan,
+  claimWebhookEvent,
+  markWebhookProcessed,
+  failWebhookEvent,
+} from "@/lib/billing";
 
 function ack(note: string) {
   return new Response(JSON.stringify({ received: true, note }), {
@@ -51,36 +57,47 @@ export async function POST(req: Request) {
 
   // --- recurring: subscription.* carry a subscription entity ---
   if (event.event?.startsWith("subscription.") && sub?.id && sub.status) {
-    try {
-      // Idempotency + ordering: skip a delivery we've already applied, and skip one
-      // that's older than an event we already applied (so a retry/out-of-order
-      // delivery can't re-apply or regress the plan). No event id (shouldn't happen
-      // from Razorpay) -> best-effort apply.
-      if (eventId) {
-        const { fresh, isLatest } = await claimWebhookEvent(eventId, sub.id, event.created_at ?? null);
-        if (!fresh) return ack("duplicate");
-        if (!isLatest) return ack("stale");
+    // Claim BEFORE applying, but only mark processed AFTER the effect succeeds — so a failed
+    // apply (-> 500 -> Razorpay retry) re-attempts instead of being swallowed as a duplicate.
+    let claimed: string | null = null;
+    if (eventId) {
+      const r = await claimWebhookEvent(eventId, sub.id, event.created_at ?? null);
+      if (r.outcome === "duplicate") return ack("duplicate");
+      if (r.outcome === "in_flight") return ack("in-flight");
+      if (!r.isLatest) {
+        // Older than an event we already applied — record it as handled, don't regress.
+        await markWebhookProcessed(eventId);
+        return ack("stale");
       }
+      claimed = eventId;
+    }
+    try {
       await applySubscriptionEvent(sub.id, sub.status, sub.current_end ?? null);
+      if (claimed) await markWebhookProcessed(claimed);
     } catch (e) {
-      // Log and 500 so Razorpay retries, rather than silently dropping a plan change.
+      // Log, mark the claim failed (so the retry re-attempts), and 500 so Razorpay retries.
       console.error("razorpay webhook apply failed:", e);
+      if (claimed) await failWebhookEvent(claimed);
       return new Response("apply failed", { status: 500 });
     }
   }
 
   // --- one-time: payment.captured carries the Order id we recorded at checkout ---
   if (event.event === "payment.captured" && pay?.id && pay.order_id) {
+    let claimed: string | null = null;
+    if (eventId) {
+      // Idempotency only (no ordering — a one-time grant can't regress).
+      const r = await claimWebhookEvent(eventId, null, event.created_at ?? null);
+      if (r.outcome === "duplicate") return ack("duplicate");
+      if (r.outcome === "in_flight") return ack("in-flight");
+      claimed = eventId;
+    }
     try {
-      // Idempotency only (no ordering — a one-time grant can't regress). subscription_id
-      // is null here, so claimWebhookEvent dedups purely on the event id.
-      if (eventId) {
-        const { fresh } = await claimWebhookEvent(eventId, null, event.created_at ?? null);
-        if (!fresh) return ack("duplicate");
-      }
       await applyOneTimePlan(pay.order_id, pay.id);
+      if (claimed) await markWebhookProcessed(claimed);
     } catch (e) {
       console.error("razorpay webhook (one-time) apply failed:", e);
+      if (claimed) await failWebhookEvent(claimed);
       return new Response("apply failed", { status: 500 });
     }
   }

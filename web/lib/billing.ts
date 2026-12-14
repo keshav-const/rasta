@@ -188,25 +188,44 @@ export async function activeSubscriptionId(userId: string): Promise<string | nul
   return (data?.[0]?.razorpay_subscription_id as string) ?? null;
 }
 
-/** Webhook idempotency + ordering. Razorpay retries deliveries and can deliver out of
- *  order, so we record each event id exactly once and report whether this delivery is
- *  the newest we've seen for the subscription. `fresh=false` -> already processed (skip);
- *  `isLatest=false` -> an older event than one we already applied (skip, don't regress). */
+// A 'processing' claim older than this is treated as abandoned (the worker that claimed it
+// crashed or timed out mid-apply) and may be re-claimed by a retry.
+const STALE_PROCESSING_MS = 2 * 60 * 1000;
+
+/** Result of trying to claim a webhook delivery for processing:
+ *   - "claimed":   we hold the lock; the caller MUST apply the effect and then call
+ *                  markWebhookProcessed (or failWebhookEvent on error). `isLatest=false`
+ *                  means it's older than an already-applied event (apply should be skipped).
+ *   - "duplicate": the effect was already applied for this event id — skip.
+ *   - "in_flight": another delivery is mid-apply (and not stale) — skip; it will finish, and
+ *                  if it fails the stale-takeover path recovers it on a later retry. */
+export type ClaimResult =
+  | { outcome: "claimed"; isLatest: boolean }
+  | { outcome: "duplicate" }
+  | { outcome: "in_flight" };
+
+/** Webhook idempotency + ordering with an explicit lifecycle (audit P0.1). Razorpay retries
+ *  deliveries and can deliver out of order. The event id row is claimed as 'processing'
+ *  BEFORE the effect runs but is only marked 'processed' AFTER it succeeds — so a failure
+ *  (and the resulting retry) re-attempts instead of being swallowed as a duplicate. The
+ *  unique PK on event_id serializes concurrent duplicate deliveries. */
 export async function claimWebhookEvent(
   eventId: string,
   subscriptionId: string | null,
   eventAt: number | null,
-): Promise<{ fresh: boolean; isLatest: boolean }> {
+): Promise<ClaimResult> {
   const admin = supabaseAdmin();
   const at = eventAt ? new Date(eventAt * 1000).toISOString() : null;
 
-  // Is this older than an event we already processed for the same subscription?
+  // Ordering: is this older than an event we already APPLIED (status='processed') for the
+  // same subscription? A still-'processing' event hasn't taken effect, so it doesn't count.
   let isLatest = true;
   if (subscriptionId && at) {
     const { data, error } = await admin
       .from("webhook_events")
       .select("event_at")
       .eq("subscription_id", subscriptionId)
+      .eq("status", "processed")
       .order("event_at", { ascending: false })
       .limit(1);
     if (error) throw error;
@@ -214,14 +233,64 @@ export async function claimWebhookEvent(
     if (prev && new Date(prev) > new Date(at)) isLatest = false;
   }
 
-  // Record the event id. A unique-violation (23505) means we've already handled this
-  // exact delivery -> idempotent no-op.
-  const { error } = await admin
+  const nowIso = new Date().toISOString();
+  // Claim by inserting a 'processing' row. The PK on event_id is the lock: exactly one
+  // concurrent delivery wins the insert; the rest get 23505 and fall through to inspect.
+  const { error } = await admin.from("webhook_events").insert({
+    event_id: eventId,
+    subscription_id: subscriptionId,
+    event_at: at,
+    status: "processing",
+    claimed_at: nowIso,
+  });
+  if (!error) return { outcome: "claimed", isLatest };
+  if ((error as { code?: string }).code !== "23505") throw error;
+
+  // The row already exists — its status decides what this delivery should do.
+  const { data: existing, error: selErr } = await admin
     .from("webhook_events")
-    .insert({ event_id: eventId, subscription_id: subscriptionId, event_at: at });
-  if (error) {
-    if ((error as { code?: string }).code === "23505") return { fresh: false, isLatest };
-    throw error;
+    .select("status,claimed_at")
+    .eq("event_id", eventId)
+    .limit(1);
+  if (selErr) throw selErr;
+  const row = existing?.[0];
+  if (!row) return { outcome: "in_flight" }; // vanished in a race; let a later retry handle it
+  if (row.status === "processed") return { outcome: "duplicate" };
+
+  // 'processing' or 'failed': re-claim a failed attempt, or a processing row abandoned by a
+  // crashed worker (claimed longer ago than the stale threshold). (Apply is idempotent, so
+  // even an over-eager re-claim converges to the same state rather than double-granting.)
+  const ageMs = Date.now() - new Date(row.claimed_at as string).getTime();
+  const reclaimable = row.status === "failed" || ageMs > STALE_PROCESSING_MS;
+  if (!reclaimable) return { outcome: "in_flight" };
+
+  const { error: upErr } = await admin
+    .from("webhook_events")
+    .update({ status: "processing", claimed_at: nowIso })
+    .eq("event_id", eventId);
+  if (upErr) throw upErr;
+  return { outcome: "claimed", isLatest };
+}
+
+/** Mark a claimed event's effect as successfully applied (idempotent duplicates skip next time). */
+export async function markWebhookProcessed(eventId: string): Promise<void> {
+  const { error } = await supabaseAdmin()
+    .from("webhook_events")
+    .update({ status: "processed" })
+    .eq("event_id", eventId);
+  if (error) throw error;
+}
+
+/** Mark a claimed event's apply as failed so the next retry re-attempts promptly. Best-effort:
+ *  never throws (we're already in the error path and about to 500 for Razorpay to retry). */
+export async function failWebhookEvent(eventId: string): Promise<void> {
+  try {
+    await supabaseAdmin()
+      .from("webhook_events")
+      .update({ status: "failed" })
+      .eq("event_id", eventId);
+  } catch {
+    // Swallow: the 500 response + Razorpay retry is the real recovery; worst case the row
+    // stays 'processing' and the stale-takeover path re-claims it.
   }
-  return { fresh: true, isLatest };
 }
