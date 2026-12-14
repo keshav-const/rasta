@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { login } from "../actions";
 import PasswordField from "../_components/PasswordField";
+import SubmitButton from "../_components/SubmitButton";
 
 export const dynamic = "force-dynamic";
 
@@ -76,12 +77,7 @@ export default async function DevLoginPage({
           </p>
         ) : null}
 
-        <button
-          type="submit"
-          className="w-full rounded-xl bg-ink px-4 py-2.5 text-sm font-medium text-paper transition hover:opacity-90"
-        >
-          Sign in
-        </button>
+        <SubmitButton label="Sign in" pendingLabel="Signing in…" />
 
         <p className="mt-5 text-center text-sm text-ink-soft">
           No account?{" "}

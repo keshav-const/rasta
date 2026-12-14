@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { signup } from "../actions";
 import PasswordField from "../_components/PasswordField";
+import SubmitButton from "../_components/SubmitButton";
 
 export const dynamic = "force-dynamic";
 
@@ -63,12 +64,7 @@ export default async function DevSignupPage({
           <p className="mb-4 text-sm text-vermilion">{ERRORS[error] ?? ERRORS.failed}</p>
         ) : null}
 
-        <button
-          type="submit"
-          className="w-full rounded-xl bg-ink px-4 py-2.5 text-sm font-medium text-paper transition hover:opacity-90"
-        >
-          Create account
-        </button>
+        <SubmitButton label="Create account" pendingLabel="Creating account…" />
 
         <p className="mt-5 text-center text-sm text-ink-soft">
           Already have an account?{" "}

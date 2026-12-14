@@ -69,6 +69,19 @@ body {
   color: var(--color-paper);
 }
 
+/* Tailwind v4 Preflight resets interactive controls to cursor:default. Restore the
+   pointer on anything clickable, and show not-allowed while a control is disabled. */
+button:not(:disabled),
+[role="button"]:not([aria-disabled="true"]),
+label:has(> input[type="checkbox"]),
+summary {
+  cursor: pointer;
+}
+button:disabled,
+[aria-disabled="true"] {
+  cursor: not-allowed;
+}
+
 /* Display type helper */
 .font-display {
   font-family: var(--font-display);

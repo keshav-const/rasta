@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { requestPasswordReset, resetPassword } from "../actions";
 import PasswordField from "../_components/PasswordField";
+import SubmitButton from "../_components/SubmitButton";
 
 export const dynamic = "force-dynamic";
 
@@ -60,12 +61,7 @@ export default async function ResetPasswordPage({
               className="mb-4 w-full rounded-xl border border-line bg-paper px-3.5 py-2.5 text-sm text-ink outline-none transition focus:border-ink"
             />
 
-            <button
-              type="submit"
-              className="w-full rounded-xl bg-ink px-4 py-2.5 text-sm font-medium text-paper transition hover:opacity-90"
-            >
-              Send reset code
-            </button>
+            <SubmitButton label="Send reset code" pendingLabel="Sending…" />
 
             <p className="mt-5 text-center text-sm text-ink-soft">
               Remembered it?{" "}
@@ -111,12 +107,7 @@ export default async function ResetPasswordPage({
               <p className="mb-4 text-sm text-vermilion">{ERRORS[error] ?? ERRORS.failed}</p>
             ) : null}
 
-            <button
-              type="submit"
-              className="w-full rounded-xl bg-ink px-4 py-2.5 text-sm font-medium text-paper transition hover:opacity-90"
-            >
-              Reset password
-            </button>
+            <SubmitButton label="Reset password" pendingLabel="Resetting…" />
 
             <p className="mt-5 text-center text-sm text-ink-soft">
               Didn’t get it?{" "}
