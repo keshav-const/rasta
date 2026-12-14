@@ -33,7 +33,7 @@ Repos: `ts` (pipeline + Next.js consumer/portal, this repo) · `rasta-api` (Go A
 | 5.3 | Webhook has no ordering / timestamp guard | ✅ TRUE | P1 | S |
 | 6.1 | Dev admin password committed in `PROJECT_CONTEXT.md` | ✅ TRUE | P1 | XS |
 | 7.1 | Stats drift across docs (hand-maintained counts) | ✅ DONE (2026-12-05) — /v1/stats counts resolved sources only; `scripts/report_stats.py` generates canonical STATS.md; docs link to it | P2 | M |
-| 7.2 | `pipeline-spec.md` still describes old NCR MVP | ✅ TRUE | P2 | M |
+| 7.2 | `pipeline-spec.md` still describes old NCR MVP | ✅ DONE (2026-12-14) — rewritten to v2.0 all-India multi-source spec; MVP/NCR body removed, STAGE-N structure kept | P2 | M |
 | 8.x | No integration / e2e / load tests | ✅ TRUE | P2 | L |
 | 3.6 | No structured logging / request IDs / p95 | ✅ TRUE | P2 | M |
 | 9.1 | "Creator-verified" / "verified" overstates | ✅ FAIR (framing) | P2 | S |
@@ -203,8 +203,12 @@ they're cheap.
   Postgres with a "generated, do not edit" banner; `ARCHITECTURE.md`, `PROJECT_CONTEXT.md` and
   `pipeline-spec.md` now link to STATS.md instead of restating counts, and the stale 8,136/870/1,454
   figures are gone. Regenerate after each consolidation.
-- **7.2 pipeline-spec**: rewrite `pipeline-spec.md` to the current all-India multi-domain
-  pipeline (remove NCR/YouTube-only MVP body, not just the header note).
+- ~~**7.2 pipeline-spec**~~ ✅ **DONE (2026-12-14)**: `pipeline-spec.md` rewritten to v2.0 — the
+  all-India, multi-source (YouTube/Wikipedia/blog/podcast/open-gov) pipeline with first-class
+  cultural entity types, the Stage 5 hardening, multi-provider geocoding and the real scoring
+  formula. The NCR/YouTube-only MVP body (Delhi cost estimates, places-only framing) is gone; the
+  `## STAGE N` headers the stage docstrings reference are preserved. Points to STATS.md/ARCHITECTURE.md
+  and the migrations for live counts and exact DDL instead of restating them.
 - **8.x testing**: add DB-backed integration tests (testcontainers or a seeded test DB) for
   the Go handlers; a couple of Playwright e2e smokes on the consumer site; a `k6`/`vegeta`
   load script proving the rate-limiter + cache under burst.
