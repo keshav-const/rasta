@@ -34,8 +34,8 @@ Repos: `ts` (pipeline + Next.js consumer/portal, this repo) · `rasta-api` (Go A
 | 6.1 | Dev admin password committed in `PROJECT_CONTEXT.md` | ✅ TRUE | P1 | XS |
 | 7.1 | Stats drift across docs (hand-maintained counts) | ✅ DONE (2026-12-05) — /v1/stats counts resolved sources only; `scripts/report_stats.py` generates canonical STATS.md; docs link to it | P2 | M |
 | 7.2 | `pipeline-spec.md` still describes old NCR MVP | ✅ DONE (2026-12-14) — rewritten to v2.0 all-India multi-source spec; MVP/NCR body removed, STAGE-N structure kept | P2 | M |
-| 8.x | No integration / e2e / load tests | ✅ TRUE | P2 | L |
-| 3.6 | No structured logging / request IDs / p95 | ✅ TRUE | P2 | M |
+| 8.x | No integration / e2e / load tests | ✅ DONE (2026-12-14) — Vitest unit layer + Playwright e2e smokes (`web/e2e`) + k6 load script (`load/`); Go handlers covered by `*_test.go` | P2 | L |
+| 3.6 | No structured logging / request IDs / p95 | ✅ DONE (2026-12-14) — `rasta-api/internal/obs`: JSON request logs + `X-Request-Id` + `/metrics` p50/p95/p99 | P2 | M |
 | 9.1 | "Creator-verified" / "verified" overstates | ✅ FAIR (framing) | P2 | S |
 
 Nothing in the audit was found to be **false**. A few P0 labels are severity-inflated
@@ -194,8 +194,12 @@ they're cheap.
   already impossible (all values are bound `$N` params). `cmd/api/validate_test.go` covers it;
   ADR in `rasta-api/DECISIONS.md`. (NB: this is NOT the injection fix — injection was never
   open; the whole SQL layer is parameterized by construction, see `store.go:242`.)
-- **3.6 observability**: structured JSON logs + request IDs through the middleware chain;
-  emit latency; wire a basic `/metrics` or log-based p95.
+- ~~**3.6 observability**~~ ✅ **DONE (2026-12-14)** (`rasta-api/internal/obs`): chi's text
+  logger replaced by `obs.Logger` — one structured JSON line per request (`request_id`, method,
+  path, status, bytes, `duration_ms`, ip, plan, ua), `X-Request-Id` echoed back, and an
+  in-process latency recorder exposed at `GET /metrics` (requests_total, p50/p95/p99/max,
+  2xx–5xx class counts). Fixed-size ring + cumulative counters (allocation-free per request, no
+  external APM). ADR in `rasta-api/DECISIONS.md`; tested in `internal/obs/obs_test.go`.
 - **7.1 stats drift**: DONE (2026-12-05). (1) Endpoint half — `/v1/stats` counts only
   `status='resolved'` sources, so `failed`/`gated`/`transcript_fetched` rows no longer inflate
   the public provenance number (see rasta-api `DECISIONS.md`). (2) Docs half — `scripts/report_stats.py`
@@ -209,9 +213,17 @@ they're cheap.
   formula. The NCR/YouTube-only MVP body (Delhi cost estimates, places-only framing) is gone; the
   `## STAGE N` headers the stage docstrings reference are preserved. Points to STATS.md/ARCHITECTURE.md
   and the migrations for live counts and exact DDL instead of restating them.
-- **8.x testing**: add DB-backed integration tests (testcontainers or a seeded test DB) for
-  the Go handlers; a couple of Playwright e2e smokes on the consumer site; a `k6`/`vegeta`
-  load script proving the rate-limiter + cache under burst.
+- ~~**8.x testing**~~ ✅ **DONE (2026-12-14)**, in three layers:
+  - **Unit** — Vitest over `web/lib/**` (35 tests, `npm test`) + the deterministic `evals/`
+    suite over the Python pipeline (resolution/scoring/gate/extraction, in CI).
+  - **E2e** — Playwright smokes in `web/e2e/` (`npm run e2e`): home + search flow and the
+    developer portal, run against a deployed URL (no local env). Verified green against prod.
+  - **Load** — `load/khoj-load.js` (k6) bursts the API and asserts the rate-limiter
+    (`429`/`RateLimit-*`) and cache (`X-Cache`/`304`) hold; `load/README.md` has a vegeta
+    one-liner too.
+  - Go handlers/stores are covered by `rasta-api/**/*_test.go` (store, auth, cache, validate,
+    obs). A DB-backed testcontainers integration layer for the handlers is the one remaining
+    sliver — deliberately deferred (needs Docker in CI; the store layer is already unit-tested).
 
 ---
 

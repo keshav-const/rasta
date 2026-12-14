@@ -24,7 +24,24 @@ npm run test:watch
   (e.g. `lib/usage.ts`) import under the test runner, and `@` → project root.
 - Tests live beside the code as `lib/**/*.test.ts`; `next build` ignores them (nothing imports them).
 
-## Not yet here (good next steps)
-- Playwright e2e smokes (home renders, search returns results, `/developers/signup` loads) —
-  run against a `next start` server or the deployed URL.
-- A `k6`/`vegeta` load script exercising the API rate-limiter + cache under burst.
+## End-to-end smokes (Playwright, audit 8.x)
+
+Thin browser smokes over the real user flows, in `e2e/` (config: `playwright.config.ts`). They
+run against a **deployed URL**, so they need no local env/secrets.
+
+```bash
+npx playwright install chromium   # first run only (downloads the browser)
+npm run e2e                       # against E2E_BASE_URL (default: prod Vercel site)
+npm run e2e:ui                    # interactive runner
+E2E_BASE_URL=http://localhost:4321 npm run e2e   # against a local `npm run build && npm start`
+```
+
+| Spec | Flow |
+|---|---|
+| `e2e/smoke.spec.ts` | home hero + search box render; search routes to `/search` and shows a result/empty/error state; a direct `/search?q=` URL renders |
+| `e2e/developers.spec.ts` | developer portal loads; the live `/v1/places` API returns the `{data}` envelope with `RateLimit-*` headers |
+
+## Load test (k6, audit 8.x)
+
+`load/khoj-load.js` bursts the API to prove the rate-limiter (`429` + `RateLimit-*`) and cache
+(`X-Cache: HIT`, `304`) hold. See `load/README.md`. Diagnostic, not a CI gate.
