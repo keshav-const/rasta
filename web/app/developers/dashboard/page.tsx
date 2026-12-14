@@ -23,6 +23,10 @@ export default async function DeveloperDashboard() {
 
   const admin = supabaseAdmin();
 
+  // Kick the plan lookup off now so it runs in parallel with the keys/usage queries
+  // below (it doesn't depend on them) — one fewer sequential round-trip on page load.
+  const planPromise = getUserPlan(session.sub);
+
   // Keys scoped to the signed-in developer. Never selects key_hash — the raw key
   // is unrecoverable by design, and the hash has no business reaching the client.
   const { data } = await admin
@@ -55,7 +59,7 @@ export default async function DeveloperDashboard() {
   }
   const usage = aggregateUsage(usageRows);
   const summary = summarize(usage);
-  const [currentPlan, billingReady] = [await getUserPlan(session.sub), razorpayConfigured()];
+  const [currentPlan, billingReady] = [await planPromise, razorpayConfigured()];
 
   return (
     <div className="min-h-screen bg-paper px-6 py-12">

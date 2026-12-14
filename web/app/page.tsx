@@ -6,6 +6,7 @@ import { PageTexture } from "./_components/PageTexture";
 import { Reveal } from "./_components/reveal";
 import { Blobs } from "./_components/blobs";
 import { EntityCard } from "./_components/EntityCard";
+import SearchBox from "./_components/SearchBox";
 import { getStats, listCities, listPlaces, type City, type Place } from "@/lib/khoj";
 import { THEMES, pretty } from "@/lib/display";
 
@@ -62,19 +63,12 @@ export default async function Home() {
 
           {/* search */}
           <Reveal>
-            <form action="/search" method="get" className="mt-7 flex max-w-xl gap-2">
-              <input
-                name="q"
-                placeholder="Search a place, dish, festival or craft…"
-                className="flex-1 rounded-xl border border-paper/20 bg-paper/10 px-4 py-3 text-paper placeholder:text-paper/50 backdrop-blur focus:border-paper/60 focus:outline-none"
-              />
-              <button
-                type="submit"
-                className="shrink-0 rounded-xl bg-vermilion px-5 py-3 font-medium text-paper transition hover:opacity-90"
-              >
-                Search
-              </button>
-            </form>
+            <SearchBox
+              placeholder="Search a place, dish, festival or craft…"
+              formClassName="mt-7 flex max-w-xl gap-2"
+              inputClassName="flex-1 rounded-xl border border-paper/20 bg-paper/10 px-4 py-3 text-paper placeholder:text-paper/50 backdrop-blur focus:border-paper/60 focus:outline-none"
+              buttonClassName="shrink-0 rounded-xl bg-vermilion px-5 py-3 font-medium text-paper transition hover:opacity-90"
+            />
           </Reveal>
 
           {/* stats */}

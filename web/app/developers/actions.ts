@@ -3,6 +3,7 @@
 import { cookies, headers } from "next/headers";
 import { redirect } from "next/navigation";
 import { revalidatePath } from "next/cache";
+import { after } from "next/server";
 import { supabaseAdmin } from "@/lib/supabase";
 import { mintApiKey } from "@/lib/apikey";
 import { getUserPlanState } from "@/lib/billing";
@@ -133,7 +134,9 @@ export async function login(formData: FormData) {
     await recordLoginFail(email);
     redirect("/developers/login?error=1");
   }
-  await clearLoginFails(email); // successful login resets the throttle for this email
+  // Clearing the throttle isn't on the critical path — run it after the response so the
+  // user isn't waiting on an extra Supabase round-trip before the redirect.
+  after(() => clearLoginFails(email));
   await startSession(data.user.id, email, remember);
   redirect("/developers/dashboard");
 }

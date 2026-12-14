@@ -4,6 +4,7 @@ import { SiteFooter } from "@/app/_components/SiteFooter";
 import { PageTexture } from "@/app/_components/PageTexture";
 import { Reveal } from "@/app/_components/reveal";
 import { EntityCard } from "@/app/_components/EntityCard";
+import SearchBox from "@/app/_components/SearchBox";
 import { searchPlaces, type Place } from "@/lib/khoj";
 
 export const dynamic = "force-dynamic";
@@ -28,21 +29,14 @@ export default async function SearchPage({
           <p className="mt-2 text-ink-soft">
             Typo-tolerant search across every place and tradition — try a dish, a festival, a craft or a city.
           </p>
-          <form action="/search" method="get" className="mt-6 flex gap-2">
-            <input
-              name="q"
-              defaultValue={query}
-              autoFocus
-              placeholder="e.g. kathak, biryani, hampi, pashmina…"
-              className="flex-1 rounded-xl border border-line bg-paper-card px-4 py-3 text-ink placeholder:text-ink-mute focus:border-ink focus:outline-none"
-            />
-            <button
-              type="submit"
-              className="shrink-0 rounded-xl bg-ink px-5 py-3 font-medium text-paper transition hover:opacity-90"
-            >
-              Search
-            </button>
-          </form>
+          <SearchBox
+            defaultValue={query}
+            autoFocus
+            placeholder="e.g. kathak, biryani, hampi, pashmina…"
+            formClassName="mt-6 flex gap-2"
+            inputClassName="flex-1 rounded-xl border border-line bg-paper-card px-4 py-3 text-ink placeholder:text-ink-mute focus:border-ink focus:outline-none"
+            buttonClassName="shrink-0 rounded-xl bg-ink px-5 py-3 font-medium text-paper transition hover:opacity-90"
+          />
         </Reveal>
 
         {query && (
