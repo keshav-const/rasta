@@ -75,8 +75,21 @@ steps in the **Supabase dashboard**:
    <p>This code expires in 1 hour. If you didn't request it, ignore this email.</p>
    ```
 
-**Smoke test:** `/developers/reset` → enter email → "Send reset code" → the 6-digit code
+3. **Magic Link template** (Authentication → Emails → Templates → *Magic Link*): **signup email
+   verification** (audit P0.5) reuses the OTP mechanism — `signup` creates the account unconfirmed
+   and `signInWithOtp` emails a code that `verifySignup` checks before any session or API key is
+   issued. So this template must ALSO surface `{{ .Token }}`:
+   ```html
+   <p>Your Khoj verification code is: <strong>{{ .Token }}</strong></p>
+   <p>Enter it to finish creating your account.</p>
+   ```
+
+**Smoke test (reset):** `/developers/reset` → enter email → "Send reset code" → the code
 arrives by email → enter code + new password → lands in dashboard.
+
+**Smoke test (signup):** `/developers/signup` → email + password → **no session yet** →
+redirected to `/developers/verify` → the emailed code → enter it → lands in dashboard. Without a
+valid code, no account session or API key is ever issued.
 
 ## What ships
 All of `web/` deploys as one app. Public routes:

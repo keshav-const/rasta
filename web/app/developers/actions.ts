@@ -61,6 +61,37 @@ async function clearLoginFails(email: string): Promise<void> {
     /* best-effort */
   }
 }
+
+// Signup abuse control (audit P0.5): cap account-creation attempts per IP in a window, on
+// top of the email-ownership gate below. Reuses the login_attempts table with a reserved
+// non-email sentinel so it never collides with a real account's login throttle.
+const SIGNUP_SENTINEL = "__signup__";
+const MAX_SIGNUPS_PER_IP = 5;
+const SIGNUP_WINDOW_MIN = 60;
+
+async function recentSignups(ip: string): Promise<number> {
+  try {
+    const since = new Date(Date.now() - SIGNUP_WINDOW_MIN * 60_000).toISOString();
+    const { count, error } = await supabaseAdmin()
+      .from("login_attempts")
+      .select("id", { count: "exact", head: true })
+      .eq("email", SIGNUP_SENTINEL)
+      .eq("ip", ip)
+      .gte("attempted_at", since);
+    if (error) return 0; // fail-open: a throttle hiccup must not block all signups
+    return count ?? 0;
+  } catch {
+    return 0;
+  }
+}
+
+async function recordSignup(ip: string): Promise<void> {
+  try {
+    await supabaseAdmin().from("login_attempts").insert({ email: SIGNUP_SENTINEL, ip });
+  } catch {
+    /* best-effort */
+  }
+}
 // Self-serve cap: one developer can hold at most this many ACTIVE keys. Caps the
 // blast radius of a leaked account and keeps bulk-key minting (an abuse vector)
 // off the table. Revoking frees a slot.
@@ -84,34 +115,78 @@ export async function signup(formData: FormData) {
   if (!email.includes("@") || password.length < 8) {
     redirect("/developers/signup?error=invalid");
   }
-  // Account creation needs the service role; email_confirm:true skips the email
-  // round-trip (no mail infra needed for the portal).
+
+  // Per-IP signup throttle (abuse control) before any account write.
+  if ((await recentSignups(await clientIp())) >= MAX_SIGNUPS_PER_IP) {
+    redirect("/developers/signup?error=throttled");
+  }
+
+  // Create the account UNCONFIRMED — crucially NO session is issued here. Credentials
+  // (and API keys, which require a session) are only unlocked after the person proves they
+  // own the inbox via the emailed code in verifySignup() below (audit P0.5). This replaces
+  // the old email_confirm:true path, which minted a usable account for any unowned email.
   const { data, error } = await supabaseAdmin().auth.admin.createUser({
     email,
     password,
-    email_confirm: true,
+    email_confirm: false,
   });
-  if (error || !data.user) {
-    // "Already exists" is usually the SAME person retrying after a transient failure on
-    // a previous attempt: createUser had succeeded (the auth.users row is there) but the
-    // session/redirect didn't complete, so they tried again. Rather than dead-end them on
-    // "already exists" forever, treat the retry as a login: if the password they just gave
-    // authenticates, it's them — recover by starting a session. Only a wrong password (a
-    // genuinely taken email) falls through to the login page. createUser is the sole writer
-    // here, so there's no account-takeover risk — we only ever sign in an existing account
-    // whose own password was supplied.
-    if (error?.message.toLowerCase().includes("already")) {
-      const { data: signIn } = await supabaseAuthClient().auth.signInWithPassword({ email, password });
-      if (signIn?.user) {
-        await startSession(signIn.user.id, email);
-        redirect("/developers/dashboard");
-      }
-      redirect("/developers/login?error=exists");
-    }
+
+  if (error && !error.message.toLowerCase().includes("already")) {
     redirect("/developers/signup?error=failed");
   }
-  await startSession(data.user.id, email);
+  await recordSignup(await clientIp());
+
+  // Email a one-time code to prove ownership. For an account that already exists this is a
+  // passwordless sign-in to the real owner (they alone receive the code), so it neither
+  // leaks that the email is taken nor lets the new password apply to someone else's account.
+  try {
+    await supabaseAuthClient().auth.signInWithOtp({
+      email,
+      options: { shouldCreateUser: false },
+    });
+  } catch {
+    /* swallow — the verify page is shown regardless, so existence can't be probed */
+  }
+
+  redirect(`/developers/verify?email=${encodeURIComponent(email)}`);
+}
+
+/** Step 2 of signup: verify the emailed code proves inbox ownership, then start the session.
+ *  No session (and therefore no API key) exists until this succeeds (audit P0.5). */
+export async function verifySignup(formData: FormData) {
+  const email = String(formData.get("email") ?? "").trim().toLowerCase();
+  const code = String(formData.get("code") ?? "").trim();
+  const back = `/developers/verify?email=${encodeURIComponent(email)}`;
+
+  // Supabase email OTP length is configurable (6–10 digits).
+  if (!email.includes("@") || !/^\d{6,10}$/.test(code)) {
+    redirect(`${back}&error=invalid`);
+  }
+
+  const { data, error } = await supabaseAuthClient().auth.verifyOtp({
+    email,
+    token: code,
+    type: "email",
+  });
+  if (error || !data.user) {
+    redirect(`${back}&error=code`);
+  }
+
+  await startSession(data.user.id, email, true);
   redirect("/developers/dashboard");
+}
+
+/** Re-send the signup verification code (from the verify page). */
+export async function resendSignupCode(formData: FormData) {
+  const email = String(formData.get("email") ?? "").trim().toLowerCase();
+  if (email.includes("@")) {
+    try {
+      await supabaseAuthClient().auth.signInWithOtp({ email, options: { shouldCreateUser: false } });
+    } catch {
+      /* swallow — generic response regardless */
+    }
+  }
+  redirect(`/developers/verify?email=${encodeURIComponent(email)}&sent=1`);
 }
 
 export async function login(formData: FormData) {

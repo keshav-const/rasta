@@ -9,6 +9,7 @@ const ERRORS: Record<string, string> = {
   invalid: "Enter a valid email and a password of at least 8 characters.",
   exists: "An account with that email already exists. Try signing in.",
   failed: "Could not create the account. Please try again.",
+  throttled: "Too many signups from here. Please wait a little and try again.",
 };
 
 export default async function DevSignupPage({
@@ -38,7 +39,10 @@ export default async function DevSignupPage({
         </Link>
 
         <h1 className="mb-1 font-display text-xl font-semibold text-ink">Create account</h1>
-        <p className="mb-6 text-sm text-ink-soft">Get an API key for the Khoj cultural graph.</p>
+        <p className="mb-6 text-sm text-ink-soft">
+          Get an API key for the Khoj cultural graph. We’ll email you a one-time code to verify
+          your address.
+        </p>
 
         <label htmlFor="email" className="mb-1.5 block text-xs font-medium uppercase tracking-wide text-ink-mute">
           Email
