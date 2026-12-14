@@ -2,19 +2,23 @@
 
 import { revalidatePath } from "next/cache";
 import { supabaseAdmin } from "@/lib/supabase";
+import { requireAdmin } from "@/lib/session";
 import { normalize, slugify } from "@/lib/normalize";
 
 const VALID_STANCES = new Set(["recommended", "mentioned", "warned_against", "mixed"]);
+// DB CHECK constraint on points_of_interest.verification_status (init schema).
+const VALID_VERIFICATION = new Set(["ai_extracted", "google_verified", "community_verified"]);
 
 async function recountFrequency(db: ReturnType<typeof supabaseAdmin>, entityId: string) {
   const { count } = await db
     .from("entity_evidence")
     .select("*", { count: "exact", head: true })
     .eq("entity_id", entityId);
-  await db
+  const { error } = await db
     .from("points_of_interest")
     .update({ frequency_count: count ?? 0, updated_at: new Date().toISOString() })
     .eq("id", entityId);
+  if (error) throw new Error(`recountFrequency failed: ${error.message}`);
 }
 
 async function attachEvidence(
@@ -29,7 +33,7 @@ async function attachEvidence(
     .eq("id", sourceId)
     .single();
   const stance = String(entity?.stance ?? "mentioned").toLowerCase();
-  await db.from("entity_evidence").upsert(
+  const { error } = await db.from("entity_evidence").upsert(
     {
       entity_id: entityId,
       source_id: sourceId,
@@ -42,6 +46,8 @@ async function attachEvidence(
     },
     { onConflict: "entity_id,source_id" }
   );
+  // Throw so a caller can't mark a review "merged" after the evidence write actually failed.
+  if (error) throw new Error(`attachEvidence failed: ${error.message}`);
   await recountFrequency(db, entityId);
 }
 
@@ -72,49 +78,65 @@ async function getQueueItem(db: ReturnType<typeof supabaseAdmin>, id: string) {
 
 /** Set POI verification status (admin manual verification). */
 export async function setPoiVerification(formData: FormData) {
+  await requireAdmin();
   const id = String(formData.get("id"));
   const status = String(formData.get("status"));
+  // Reject anything outside the DB CHECK set before it reaches Postgres (a bad value
+  // would otherwise fail the constraint as an unchecked 500, or — worse — persist if the
+  // constraint were ever relaxed).
+  if (!id || !VALID_VERIFICATION.has(status)) throw new Error("invalid_parameter");
   const db = supabaseAdmin();
-  await db
+  const { error } = await db
     .from("points_of_interest")
     .update({ verification_status: status, updated_at: new Date().toISOString() })
     .eq("id", id);
+  if (error) throw new Error(`setPoiVerification failed: ${error.message}`);
   revalidatePath("/pois");
 }
 
 /** Reject/discard a review item. */
 export async function reviewReject(formData: FormData) {
+  await requireAdmin();
   const id = String(formData.get("id"));
+  if (!id) throw new Error("invalid_parameter");
   const db = supabaseAdmin();
   const item = await getQueueItem(db, id);
   if (!item) return;
-  await db
+  const { error } = await db
     .from("resolution_review_queue")
     .update({ status: "rejected", reviewed_at: new Date().toISOString() })
     .eq("id", id);
+  if (error) throw new Error(`reviewReject failed: ${error.message}`);
   await log(db, { sourceId: item.source_id, entity: item.raw_extraction, entityId: null, matchType: "discarded", notes: "manual_reject" });
   revalidatePath("/review");
 }
 
 /** Approve → merge the extracted mention into the suggested canonical POI. */
 export async function reviewApproveMerge(formData: FormData) {
+  await requireAdmin();
   const id = String(formData.get("id"));
+  if (!id) throw new Error("invalid_parameter");
   const db = supabaseAdmin();
   const item = await getQueueItem(db, id);
   if (!item?.suggested_match_id) return;
+  // Attach evidence FIRST (throws on failure); only then mark the item merged, so a failed
+  // evidence write never leaves a review falsely "merged" with no evidence behind it.
   await attachEvidence(db, item.suggested_match_id, item.source_id, item.raw_extraction);
-  await db
+  const { error } = await db
     .from("resolution_review_queue")
     .update({ status: "merged", reviewed_at: new Date().toISOString() })
     .eq("id", id);
+  if (error) throw new Error(`reviewApproveMerge failed: ${error.message}`);
   await log(db, { sourceId: item.source_id, entity: item.raw_extraction, entityId: item.suggested_match_id, matchType: "manual", notes: "manual_merge" });
   revalidatePath("/review");
 }
 
 /** Create a new canonical POI from the extracted mention. */
 export async function reviewCreateNew(formData: FormData) {
+  await requireAdmin();
   const id = String(formData.get("id"));
   const destinationSlug = String(formData.get("destination") || "delhi");
+  if (!id) throw new Error("invalid_parameter");
   const db = supabaseAdmin();
   const item = await getQueueItem(db, id);
   if (!item) return;
