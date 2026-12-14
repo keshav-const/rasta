@@ -1,0 +1,37 @@
+name: web-ci
+
+# Audit P1.8 — the web app had no CI. This gates every change under web/ with a
+# typecheck+build and the Vitest unit layer. No secrets: `next build` doesn't need the
+# Supabase/API env (those are read at runtime), and the unit tests mock all I/O. The
+# Playwright e2e smokes run against a deployed URL + download browsers, so they stay
+# opt-in (workflow_dispatch) rather than on every push.
+on:
+  push:
+    paths:
+      - "web/**"
+      - ".github/workflows/web-ci.yml"
+  pull_request:
+    paths:
+      - "web/**"
+  workflow_dispatch:
+
+defaults:
+  run:
+    working-directory: web
+
+jobs:
+  build-and-test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "20"
+          cache: npm
+          cache-dependency-path: web/package-lock.json
+      - name: Install deps
+        run: npm ci
+      - name: Unit tests (Vitest)
+        run: npm test
+      - name: Typecheck + build (Next)
+        run: npm run build

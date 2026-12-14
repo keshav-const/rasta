@@ -9,7 +9,9 @@ on:
     paths:
       - "evals/**"
       - "pipeline/normalize.py"
+      - "pipeline/schema.py"
       - "pipeline/stages/stage3_gate.py"
+      - "pipeline/stages/stage5_extract.py"
       - "pipeline/stages/stage6_resolve.py"
       - "pipeline/stages/stage8_score.py"
       - ".github/workflows/evals.yml"
