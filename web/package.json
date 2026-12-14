@@ -8,7 +8,9 @@
     "build": "next build",
     "build:admin": "cross-env NEXT_DISTDIR=.next-admin next build",
     "start": "next start -p 4321",
-    "start:admin": "cross-env ADMIN_ENABLED=true NEXT_DISTDIR=.next-admin next start -p 4322"
+    "start:admin": "cross-env ADMIN_ENABLED=true NEXT_DISTDIR=.next-admin next start -p 4322",
+    "test": "vitest run",
+    "test:watch": "vitest"
   },
   "dependencies": {
     "@supabase/supabase-js": "^2.110.5",
@@ -26,6 +28,7 @@
     "@types/react-dom": "^19",
     "cross-env": "^10.1.0",
     "tailwindcss": "^4",
-    "typescript": "^5"
+    "typescript": "^5",
+    "vitest": "^2.1.9"
   }
 }
