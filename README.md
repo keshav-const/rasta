@@ -1,8 +1,9 @@
-# Rasta — a verified cultural travel graph of India
+# Rasta — a provenance-first cultural travel graph of India
 
 Rasta turns travel & culture media into a **ranked, structured knowledge graph** where
-**every place and tradition cites its sources.** Real places, real art forms, sourced
-claims — no SEO slop, no fake reviews.
+**every place and tradition cites its sources.** Real places, real art forms, source-attributed
+claims — no SEO slop, no fake reviews. ("Trust" here means **corroboration** — how many
+independent sources attribute a fact — not independently-verified truth.)
 
 It started as an NCR (Delhi/Gurgaon) travel aggregator and has grown into an
 India-wide, multi-source **cultural graph**: not just *places*, but the art forms,
@@ -16,17 +17,14 @@ crafts, folk festivals, dances and cuisines that are anchored to those places.
 
 ## The graph at a glance
 
-| metric | value |
-|---|---|
-| active entities | **8,136** |
-| — cultural entities | **~1,800** (art forms, crafts, festivals, cuisines, dances, folk sports, traditions) |
-| destinations (cities + regions) | **870** |
-| geocoded (physical places) | **~93%** |
-| sources | **1,454** across **4** platforms — Wikipedia 751 · YouTube 409 · blogs 267 · podcasts 27 |
-| sourced claims | **~10,000** |
-| state destinations w/ official tourist-visit stats | 24 |
+Tens of thousands of entities — physical places plus **cultural** ones (art forms, crafts,
+festivals, cuisines, dances, folk sports, traditions) — across cities and regions of India,
+built from **four** source platforms (Wikipedia, YouTube, blogs, podcasts).
 
-*(numbers are live — query the DB for exact counts)*
+**Exact, current counts live in [STATS.md](STATS.md)** — a generated snapshot read straight
+from Postgres and the single source of truth for headline numbers, so this README never drifts.
+The live `/v1/stats` endpoint reports the same figures. (Earlier drafts of this README restated
+counts inline; they went stale, which is exactly why the numbers now live in one generated place.)
 
 ---
 
