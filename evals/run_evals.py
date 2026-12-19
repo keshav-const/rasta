@@ -19,6 +19,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))         # evals/ (sibli
 
 import eval_extraction  # noqa: E402
 import eval_gate  # noqa: E402
+import eval_gold  # noqa: E402
 import eval_resolution  # noqa: E402
 import eval_scoring  # noqa: E402
 
@@ -36,6 +37,8 @@ def main() -> int:
     results.append(eval_scoring.run(verbose=verbose))
     print("== gate (threshold logic) ==")
     results.append(eval_gate.run(verbose=verbose, llm=False))
+    print("== gold corpus (integrity) ==")
+    results.append(eval_gold.run(verbose=verbose))
     if use_llm:
         print("== gate (LLM classifier) ==")
         results.append(eval_gate.run(verbose=verbose, llm=True))
@@ -47,6 +50,8 @@ def main() -> int:
         extra = ""
         if r["name"] == "resolution":
             extra = f"false_merges={r['false_auto_merges']} same_caught={r['same_caught_rate']}"
+        elif r["name"] == "gold_corpus":
+            extra = f"cases={r['cases']} types={len(r['types_covered'])}"
         elif r["name"] == "gate_classify_llm":
             extra = f"accuracy={r['accuracy']}"
         elif "failed" in r:
