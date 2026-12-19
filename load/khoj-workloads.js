@@ -50,6 +50,8 @@ const GEO = [
 const pick = (a) => a[Math.floor(Math.random() * a.length)];
 
 export const options = {
+  // Include p99 in Trend summaries (k6's default omits it).
+  summaryTrendStats: ["med", "p(90)", "p(95)", "p(99)", "max", "avg"],
   scenarios: {
     detail_warm: {
       executor: "constant-vus",
@@ -162,15 +164,24 @@ export function listPage() {
 
 export function handleSummary(data) {
   const m = data.metrics;
-  const p95 = (name) => (m[name] ? (m[name].values["p(95)"] || 0).toFixed(0) : "n/a");
+  const v = (name, k) => (m[name] ? (m[name].values[k] || 0) : 0);
+  const row = (name, label) =>
+    `${label.padEnd(8)} ${v(name, "med").toFixed(0).padStart(6)} ${v(name, "p(90)").toFixed(0).padStart(6)} ` +
+    `${v(name, "p(95)").toFixed(0).padStart(6)} ${v(name, "p(99)").toFixed(0).padStart(6)} ${v(name, "max").toFixed(0).padStart(6)}`;
+  const reqs = m.http_reqs?.values || {};
+  const fail = (m.http_req_failed?.values?.rate || 0) * 100;
+  const cache = (m.cache_hit_ratio?.values?.rate || 0) * 100;
   const lines = [
     "",
-    "── Khoj workload summary (p95 ms) ────────────────",
-    `detail (warm/cached):  ${p95("lat_detail_ms")}`,
-    `search (cold):         ${p95("lat_search_ms")}`,
-    `geo (near/radius):     ${p95("lat_geo_ms")}`,
-    `list (keyset page):    ${p95("lat_list_ms")}`,
-    `cache hit ratio:       ${((m.cache_hit_ratio?.values.rate || 0) * 100).toFixed(1)}%`,
+    "── Khoj workload summary (latency ms) ────────────",
+    `endpoint    p50    p90    p95    p99    max`,
+    row("lat_detail_ms", "detail"),
+    row("lat_search_ms", "search"),
+    row("lat_geo_ms", "geo"),
+    row("lat_list_ms", "list"),
+    "──────────────────────────────────────────────────",
+    `requests: ${(reqs.count || 0).toFixed(0)} @ ${(reqs.rate || 0).toFixed(1)}/s   ` +
+      `failures: ${fail.toFixed(2)}%   cache hit: ${cache.toFixed(1)}%`,
     "──────────────────────────────────────────────────",
     "",
   ];
