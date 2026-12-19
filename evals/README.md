@@ -52,8 +52,30 @@ slim `requirements-eval.txt`).
 Hand-labeled cases live in `data/`:
 - `resolution_pairs.jsonl` — `{a, b, gold: same|different, note}`
 - `gate_cases.jsonl` — `{gold: accept|reject, meta: {...youtube-style metadata}}`
+- `extraction_gold.jsonl` — `{id, destination, lang, transcript, gold: [{name, entity_type, poi_category}], note}`
 
 Add rows here to grow coverage — especially new **over-merge traps** (similar names,
 different places) and **gate edge cases** (tutorials/news that look travel-adjacent).
 Keep gold labels about ground truth (is this the same place? is this extractable travel
 content?), independent of what the code currently outputs.
+
+## Gold extraction benchmark (`eval_gold.py`, audit P1.7)
+
+`extraction_gold.jsonl` is a labelled corpus of transcripts → the entities a correct
+extraction should find. It runs two ways:
+
+- **Deterministic (default CI):** `eval_gold.run()` *lints* the corpus — unique ids,
+  non-empty gold sets, valid entity types, ≥8 cases, ≥4 entity types, and at least one
+  non-English (Devanagari) case. This guards against a broken or shrinking benchmark
+  without spending tokens, and is wired into `run_evals.py`.
+- **Scoring (opt-in):** pass an `extract_fn(transcript, destination)` to
+  `eval_gold.run(extract_fn=...)` to score real extraction output (precision / recall /
+  F1 + type accuracy) against the labels. This needs an LLM and is **never** run in
+  default CI — it produces the real quality numbers, and nothing here is fabricated.
+
+**Growing it toward a representative 200–300 docs:** add cases that broaden coverage along
+real axes — entity type (monument/restaurant/festival/cuisine/craft/performing_art/sport),
+language (more Hindi + other Indian scripts), region (north/south/east/west/NE), and the
+hard cases (same name across cities, a tradition vs its venue, transliteration variants).
+Label from ground truth — what a careful human says the transcript contains — never from
+what the current extractor happens to output.
