@@ -2,6 +2,7 @@
 
 import Image from "next/image";
 import { useEffect, useState } from "react";
+import { useReducedMotion } from "motion/react";
 
 // A slow cross-fading, ken-burns hero backdrop — gives the hero a subtle "video" feel
 // without a video file. Uses the warm, bright monuments (not the flat India Gate).
@@ -18,10 +19,13 @@ const IMAGES = [
 
 export default function HeroBackdrop() {
   const [i, setI] = useState(0);
+  // prefers-reduced-motion (WCAG 2.3.3): don't auto-cycle or ken-burns — hold one still image.
+  const reduce = useReducedMotion();
   useEffect(() => {
+    if (reduce) return;
     const t = setInterval(() => setI((p) => (p + 1) % IMAGES.length), 6500);
     return () => clearInterval(t);
-  }, []);
+  }, [reduce]);
 
   return (
     <div className="absolute inset-0 bg-ink">
@@ -29,11 +33,12 @@ export default function HeroBackdrop() {
         <Image
           key={img.src}
           src={img.src}
-          alt={img.alt}
+          alt=""
+          aria-hidden="true"
           fill
           priority={idx === 0}
           sizes="100vw"
-          className={`kenburns object-cover transition-opacity duration-[1600ms] ease-in-out ${
+          className={`object-cover ${reduce ? "" : "kenburns transition-opacity duration-[1600ms] ease-in-out"} ${
             idx === i ? "opacity-100" : "opacity-0"
           }`}
         />
