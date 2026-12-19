@@ -163,16 +163,21 @@ export async function verifySignup(formData: FormData) {
     redirect(`${back}&error=invalid`);
   }
 
-  const { data, error } = await supabaseAuthClient().auth.verifyOtp({
-    email,
-    token: code,
-    type: "email",
-  });
-  if (error || !data.user) {
+  // The code can arrive from either email flow, which need DIFFERENT verifyOtp types:
+  //  - a brand-new (still unconfirmed) account gets the "Confirm sign up" email -> type "signup"
+  //  - an already-confirmed account gets a passwordless "Magic link or OTP" email -> type "email"
+  // We don't know (and deliberately don't reveal) which case this is, so try signup first and
+  // fall back to email. Either success proves inbox ownership.
+  const client = supabaseAuthClient();
+  let res = await client.auth.verifyOtp({ email, token: code, type: "signup" });
+  if (res.error || !res.data.user) {
+    res = await client.auth.verifyOtp({ email, token: code, type: "email" });
+  }
+  if (res.error || !res.data.user) {
     redirect(`${back}&error=code`);
   }
 
-  await startSession(data.user.id, email, true);
+  await startSession(res.data.user.id, email, true);
   redirect("/developers/dashboard");
 }
 
