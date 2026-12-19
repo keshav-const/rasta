@@ -5,6 +5,12 @@
 
 const API_BASE = process.env.NEXT_PUBLIC_API_BASE ?? "https://khoj-ibli.onrender.com";
 
+// Cap how long a page waits on the upstream API (audit P2.4). A hung/slow backend otherwise
+// blocks the render indefinitely; on timeout the fetch aborts and is caught below, so the
+// surface treats it as unreachable (an honest error state) rather than hanging.
+const API_TIMEOUT_MS = 8000;
+const withTimeout = () => AbortSignal.timeout(API_TIMEOUT_MS);
+
 // This module is server-only, so a key here is never shipped to the browser. The API
 // gates the FULL claim set behind Pro+, but anonymous callers still get a teaser (every
 // source + the top source's claims), so the demo looks good WITHOUT a key. KHOJ_API_KEY
@@ -78,7 +84,7 @@ type Envelope<T> = { data: T; meta?: Record<string, unknown> };
 
 async function api<T>(path: string, revalidate = 60): Promise<T | null> {
   try {
-    const r = await fetch(`${API_BASE}${path}`, { next: { revalidate }, headers: authHeaders() });
+    const r = await fetch(`${API_BASE}${path}`, { next: { revalidate }, headers: authHeaders(), signal: withTimeout() });
     if (!r.ok) return null;
     const j = (await r.json()) as Envelope<T>;
     return j.data;
@@ -97,7 +103,7 @@ export type Result<T> = { ok: true; data: T } | { ok: false; error: "unreachable
 
 async function apiResult<T>(path: string, revalidate = 60): Promise<Result<T>> {
   try {
-    const r = await fetch(`${API_BASE}${path}`, { next: { revalidate }, headers: authHeaders() });
+    const r = await fetch(`${API_BASE}${path}`, { next: { revalidate }, headers: authHeaders(), signal: withTimeout() });
     if (!r.ok) return { ok: false, error: "unreachable" };
     const j = (await r.json()) as Envelope<T>;
     return { ok: true, data: j.data };
@@ -109,7 +115,7 @@ async function apiResult<T>(path: string, revalidate = 60): Promise<Result<T>> {
 /** Full envelope when the caller needs meta (e.g. total count for pagination). */
 async function apiEnvelope<T>(path: string, revalidate = 60): Promise<Envelope<T> | null> {
   try {
-    const r = await fetch(`${API_BASE}${path}`, { next: { revalidate }, headers: authHeaders() });
+    const r = await fetch(`${API_BASE}${path}`, { next: { revalidate }, headers: authHeaders(), signal: withTimeout() });
     if (!r.ok) return null;
     return (await r.json()) as Envelope<T>;
   } catch {

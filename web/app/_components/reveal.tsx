@@ -1,6 +1,6 @@
 "use client";
 
-import { motion } from "motion/react";
+import { motion, useReducedMotion } from "motion/react";
 
 export function Reveal({
   children,
@@ -13,6 +13,10 @@ export function Reveal({
   y?: number;
   className?: string;
 }) {
+  // Respect prefers-reduced-motion (WCAG 2.3.3): render content plainly and fully visible —
+  // no fade/slide — so motion-sensitive users (and the no-JS/SSR case) never see hidden content.
+  const reduce = useReducedMotion();
+  if (reduce) return <div className={className}>{children}</div>;
   return (
     <motion.div
       className={className}
@@ -35,6 +39,16 @@ export function Stagger({
   className?: string;
   step?: number;
 }) {
+  const reduce = useReducedMotion();
+  if (reduce) {
+    return (
+      <div className={className}>
+        {children.map((child, i) => (
+          <div key={i}>{child}</div>
+        ))}
+      </div>
+    );
+  }
   return (
     <div className={className}>
       {children.map((child, i) => (
