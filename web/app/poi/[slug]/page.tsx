@@ -6,9 +6,26 @@ import { SiteFooter } from "@/app/_components/SiteFooter";
 import { PageTexture } from "@/app/_components/PageTexture";
 import { Reveal } from "@/app/_components/reveal";
 import PoiMap from "@/app/_components/PoiMap";
-import { getPlace, type Evidence } from "@/lib/khoj";
+import { getPlace, type Claim, type Evidence } from "@/lib/khoj";
 
 export const dynamic = "force-dynamic";
+
+const fmtTs = (s: number) => {
+  const t = Math.max(0, Math.floor(s));
+  const m = Math.floor(t / 60);
+  const sec = String(t % 60).padStart(2, "0");
+  return `${m}:${sec}`;
+};
+
+/** Deep-link a claim back to the exact moment in its source (P1.6): for a YouTube source
+ *  with a timestamp, jump the viewer to that second; otherwise the source URL as-is. */
+function claimSourceHref(src: Evidence["source"], ts: number | null | undefined): string | null {
+  if (!src.url) return null;
+  if (src.platform === "youtube" && ts != null && ts > 0) {
+    return `${src.url}${src.url.includes("?") ? "&" : "?"}t=${Math.floor(ts)}s`;
+  }
+  return src.url;
+}
 
 const pretty = (s: string | null | undefined) =>
   (s ?? "").replace(/_/g, " ").replace(/\b\w/g, (c) => c.toUpperCase());
@@ -116,21 +133,25 @@ export default async function PoiPage({
   const fresh = p.freshness;
   const enduring = !fresh; // cultural/enduring types carry no freshness
 
-  // Distinct facts from the claims. We keep original-language (e.g. Devanagari) values —
-  // an India cultural graph shouldn't hide Hindi facts (audit P1.6) — and only drop empties
-  // and duplicates. (Claims whose evidence isn't in the source were already quarantined
-  // upstream by the Stage 5 grounding pass, so what reaches here is source-backed.)
+  // Distinct facts from the claims — each kept WITH the source it came from so we can show
+  // the receipt per claim (P1.6): the supporting quote and a link back to the exact moment
+  // in the source. We keep original-language (e.g. Devanagari) values — an India cultural
+  // graph shouldn't hide Hindi facts — and only drop empties and duplicates. (Claims whose
+  // evidence isn't in the source were already quarantined upstream by the Stage 5 grounding
+  // pass, so what reaches here is source-backed.)
   const seen = new Set<string>();
-  const facts = p.evidence
-    .flatMap((e) => e.claims ?? [])
-    .filter((c) => c.value && c.value.trim())
-    .filter((c) => {
+  const facts: { claim: Claim; source: Evidence["source"] }[] = [];
+  for (const e of p.evidence) {
+    for (const c of e.claims ?? []) {
+      if (!c.value || !c.value.trim()) continue;
       const k = `${c.field}|${c.value}`.toLowerCase();
-      if (seen.has(k)) return false;
+      if (seen.has(k)) continue;
       seen.add(k);
-      return true;
-    })
-    .slice(0, 8);
+      facts.push({ claim: c, source: e.source });
+      if (facts.length >= 8) break;
+    }
+    if (facts.length >= 8) break;
+  }
 
   // platform mix for the trust story
   const platforms = [...new Set(p.evidence.map((e) => e.source.platform))];
@@ -202,18 +223,50 @@ export default async function PoiPage({
           </Reveal>
         )}
 
-        {/* facts */}
+        {/* facts — each one cites the source it came from (P1.6) */}
         {facts.length > 0 && (
           <Reveal>
             <section className="mt-10">
-              <h2 className="mb-3 font-display text-xl font-semibold text-ink">What people say</h2>
-              <div className="flex flex-wrap gap-2">
-                {facts.map((f, i) => (
-                  <span key={i} className="rounded-lg border border-line bg-paper-card px-3 py-1.5 text-sm text-ink-soft">
-                    {f.field && <span className="text-ink-mute">{pretty(f.field)}: </span>}
-                    <span className="text-ink">{f.value}</span>
-                  </span>
-                ))}
+              <h2 className="mb-1 font-display text-xl font-semibold text-ink">What people say</h2>
+              <p className="mb-3 text-sm text-ink-soft">
+                Each fact links back to the source it was extracted from — no anonymous claims.
+              </p>
+              <div className="grid gap-2.5 sm:grid-cols-2">
+                {facts.map(({ claim: f, source: src }, i) => {
+                  const href = claimSourceHref(src, f.timestamp_seconds);
+                  const m = platformMeta(src.platform);
+                  const hasTs = src.platform === "youtube" && f.timestamp_seconds != null && f.timestamp_seconds > 0;
+                  return (
+                    <div key={i} className="rounded-xl border border-line bg-paper-card p-3.5">
+                      <div className="text-sm">
+                        {f.field && <span className="text-ink-mute">{pretty(f.field)}: </span>}
+                        <span className="text-ink">{f.value}</span>
+                      </div>
+                      {f.evidence && (
+                        <p className="mt-1.5 border-l-2 border-line pl-2.5 text-xs italic text-ink-soft">
+                          “{f.evidence}”
+                        </p>
+                      )}
+                      <div className="mt-2 flex items-center gap-1.5 text-[11px] text-ink-mute">
+                        <span aria-hidden="true">{m.glyph}</span>
+                        {href ? (
+                          <a
+                            href={href}
+                            target="_blank"
+                            rel="noreferrer"
+                            className="underline underline-offset-2 hover:text-ink"
+                          >
+                            {m.label}
+                            {hasTs && <> · {fmtTs(f.timestamp_seconds as number)}</>} ↗
+                          </a>
+                        ) : (
+                          <span>{m.label}</span>
+                        )}
+                        {src.creator && <span className="truncate">· {src.creator}</span>}
+                      </div>
+                    </div>
+                  );
+                })}
               </div>
             </section>
           </Reveal>

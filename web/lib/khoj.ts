@@ -52,7 +52,13 @@ export type Place = {
   distance_km?: number;
 };
 
-export type Claim = { field?: string; value?: string; evidence?: string; confidence?: number };
+export type Claim = {
+  field?: string;
+  value?: string;
+  evidence?: string; // the supporting quote lifted from the source
+  timestamp_seconds?: number | null; // where in the source (e.g. a video) the quote appears
+  confidence?: number;
+};
 export type Evidence = {
   source: {
     platform: string; // youtube | wikipedia | blog | podcast
