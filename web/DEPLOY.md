@@ -75,14 +75,29 @@ steps in the **Supabase dashboard**:
    <p>This code expires in 1 hour. If you didn't request it, ignore this email.</p>
    ```
 
-3. **Magic Link template** (Authentication → Emails → Templates → *Magic Link*): **signup email
-   verification** (audit P0.5) reuses the OTP mechanism — `signup` creates the account unconfirmed
+3. **Signup verification — edit TWO templates.** `signup` creates the account *unconfirmed*
    and `signInWithOtp` emails a code that `verifySignup` checks before any session or API key is
-   issued. So this template must ALSO surface `{{ .Token }}`:
-   ```html
-   <p>Your Khoj verification code is: <strong>{{ .Token }}</strong></p>
-   <p>Enter it to finish creating your account.</p>
-   ```
+   issued (audit P0.5). Because the account starts unconfirmed, Supabase sends the **Confirm sign
+   up** template (not Magic Link) — so BOTH must surface `{{ .Token }}`, or the user gets a dead
+   `{{ .ConfirmationURL }}` link that redirects to the Site URL instead of a code:
+   - **Confirm sign up** (Authentication → Emails → Templates → *Confirm sign up*) — the one a NEW
+     account actually receives:
+     ```html
+     <h2>Your Khoj verification code</h2>
+     <p>Enter this code to finish creating your account:</p>
+     <p style="font-size:24px;font-weight:bold;letter-spacing:3px">{{ .Token }}</p>
+     <p>This code expires shortly and can only be used once. If you didn't request it, ignore this email.</p>
+     ```
+   - **Magic Link or OTP** (same screen) — received when an ALREADY-confirmed account requests a
+     passwordless code; must also use `{{ .Token }}`.
+
+   `verifySignup` verifies with `type:"signup"` first (new account) and falls back to `type:"email"`
+   (existing account), so either email works.
+
+4. **URL Configuration** (Authentication → URL Configuration): set **Site URL** to the deployed
+   web app (e.g. `https://khoj-beta-five.vercel.app`) and add both it and `http://localhost:3000`
+   to **Redirect URLs** (`https://khoj-beta-five.vercel.app/**`, `http://localhost:3000/**`). The
+   code-OTP flow doesn't use a redirect, but any stray confirmation link lands here.
 
 **Smoke test (reset):** `/developers/reset` → enter email → "Send reset code" → the code
 arrives by email → enter code + new password → lands in dashboard.
