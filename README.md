@@ -119,6 +119,20 @@ Recent work focused on making the consolidation flow fast and robust at scale:
 
 ---
 
+## Agent-native access (MCP)
+
+Khoj's pitch is "queryable by humans **and by AI agents**." The [`mcp/`](mcp/) package makes the
+second half real: an [MCP](https://modelcontextprotocol.io) server (`@khoj/mcp`) that any MCP host
+(Claude Desktop, Claude Code, other agents) can discover and call natively — with typed schemas and
+**source-backed** results, so an agent can *cite* Khoj, not just repeat it.
+
+Six tools (`search_places`, `get_place`, `find_nearby`, `list_cities`, `list_traditions`,
+`get_stats`) plus resources and prompts, all thin clients of the `/v1` API — auth, rate limits and
+cache are reused, never forked. stdio transport (Claude Desktop ready); hosted HTTP is planned.
+See [`mcp/README.md`](mcp/README.md) and [`mcp/DESIGN.md`](mcp/DESIGN.md).
+
+---
+
 ## Stack
 
 - **Pipeline:** Python 3.9, `psycopg` (Supabase Postgres, session pooler), OpenAI-compatible

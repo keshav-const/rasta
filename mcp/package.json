@@ -1,0 +1,43 @@
+{
+  "name": "@khoj/mcp",
+  "version": "0.1.0",
+  "description": "MCP server for Khoj — a provenance-first cultural data API for India. Exposes search, detail, geo, cities, traditions and stats as typed, source-backed MCP tools.",
+  "type": "module",
+  "bin": {
+    "khoj-mcp": "dist/index.js"
+  },
+  "files": [
+    "dist",
+    "README.md"
+  ],
+  "engines": {
+    "node": ">=18"
+  },
+  "keywords": [
+    "mcp",
+    "model-context-protocol",
+    "khoj",
+    "india",
+    "culture",
+    "travel",
+    "provenance"
+  ],
+  "license": "MIT",
+  "scripts": {
+    "build": "tsc",
+    "typecheck": "tsc --noEmit",
+    "start": "node dist/index.js",
+    "dev": "tsc --watch",
+    "test": "vitest run",
+    "inspect": "npm run build && npx @modelcontextprotocol/inspector node dist/index.js"
+  },
+  "dependencies": {
+    "@modelcontextprotocol/sdk": "^1.12.0",
+    "zod": "^3.23.8"
+  },
+  "devDependencies": {
+    "@types/node": "^22.0.0",
+    "typescript": "^5.6.0",
+    "vitest": "^2.1.0"
+  }
+}
