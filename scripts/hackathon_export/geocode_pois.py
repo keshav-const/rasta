@@ -154,8 +154,24 @@ class Provider:
         return None
 
 
+def _reachable(url: str) -> bool:
+    """One quick probe so an unreachable provider is skipped instead of eating six backoffs per
+    query (Photon refused connections for a whole night, stalling that worker for hours)."""
+    import requests
+    try:
+        requests.get(url, timeout=8, headers={"User-Agent": http.API_UA})
+        return True
+    except requests.RequestException:
+        return False
+
+
 def build_providers() -> list[Provider]:
-    provs = [Provider("photon", _photon, 0.6), Provider("nominatim", _nominatim, 1.1)]
+    provs = []
+    if _reachable("https://photon.komoot.io/api/?q=Delhi&limit=1"):
+        provs.append(Provider("photon", _photon, 0.6))
+    else:
+        print("[geocode] photon unreachable - skipping it this run")
+    provs.append(Provider("nominatim", _nominatim, 1.1))
     liq = config.get("LOCATIONIQ_API_KEY")
     if liq:
         provs.append(Provider("locationiq", _locationiq, 0.6, liq))
