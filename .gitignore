@@ -28,3 +28,6 @@ supabase/.temp/
 # OS
 .DS_Store
 Thumbs.db
+
+# per-wave run logs (scripts/run_wave.sh)
+scripts/batches/expand100k/runs/

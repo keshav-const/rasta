@@ -152,6 +152,8 @@ export type PlaceQuery = {
   radius_km?: number;
   limit?: number;
   offset?: number;
+  /** Opaque keyset cursor from a previous page's meta.next_cursor. */
+  cursor?: string;
 };
 
 export function listPlaces(opts: PlaceQuery = {}) {
