@@ -29,9 +29,7 @@ import hashlib
 import socket
 import sys
 import time
-import urllib.error
 import urllib.parse
-import urllib.request
 from pathlib import Path
 
 # Hard floor on every network read so a slow/stalled MediaWiki response can never
@@ -46,9 +44,9 @@ for _s in (sys.stdout, sys.stderr):
     except (AttributeError, ValueError):
         pass
 
+from pipeline import http  # noqa: E402
 from pipeline.ingest import ingest_text_source  # noqa: E402
 
-UA = {"User-Agent": "RastaBot/1.0 (travel-culture graph; contact via github.com/keshav-const/rasta)"}
 SITES = {
     "wikipedia": "https://en.wikipedia.org/w/api.php",
     "wikivoyage": "https://en.wikivoyage.org/w/api.php",
@@ -56,45 +54,24 @@ SITES = {
 MAX_CHARS = 18000  # cap article length to keep extraction chunking sane
 
 
-# Wikimedia throttles bursts (HTTP 429). Wave 1 of the expansion ran 4 workers with no spacing
-# and lost 242/272 category listings to 429s, so every API call now goes through a per-process
-# minimum interval plus retry-with-backoff that honours Retry-After. `maxlag` is Wikimedia's
-# recommended bot etiquette: the server asks us to back off when replicas lag.
-MIN_INTERVAL_S = 1.0
-MAX_RETRIES = 6
-_last_call = 0.0
+# Every MediaWiki call goes through pipeline.http: one request budget per host shared by ALL
+# worker processes, plus retry/backoff on 429/5xx honouring Retry-After (wave 1 lost 242/272
+# category listings to 429s with unspaced per-process requests). `maxlag` is Wikimedia's bot
+# etiquette: when replicas lag the API answers an error and we wait and retry.
+MAXLAG_RETRIES = 5
 
 
 def _api(endpoint: str, params: dict) -> dict:
-    import json
-
-    global _last_call
     params = {**params, "format": "json", "maxlag": 5}
-    url = f"{endpoint}?{urllib.parse.urlencode(params)}"
-    delay = 2.0
-    for attempt in range(MAX_RETRIES + 1):
-        wait = _last_call + MIN_INTERVAL_S - time.monotonic()
-        if wait > 0:
-            time.sleep(wait)
-        _last_call = time.monotonic()
-        try:
-            req = urllib.request.Request(url, headers=UA)
-            with urllib.request.urlopen(req, timeout=30) as r:
-                data = json.load(r)
-            if data.get("error", {}).get("code") == "maxlag" and attempt < MAX_RETRIES:
-                time.sleep(delay)
-                delay = min(delay * 2, 60)
-                continue
+    delay = 5.0
+    for _ in range(MAXLAG_RETRIES + 1):
+        data = http.get_json(endpoint, params=params, log_prefix="[wiki]")
+        if data.get("error", {}).get("code") != "maxlag":
             return data
-        except urllib.error.HTTPError as e:
-            if e.code not in (429, 503) or attempt == MAX_RETRIES:
-                raise
-            retry_after = e.headers.get("Retry-After") if e.headers else None
-            pause = float(retry_after) if retry_after and retry_after.isdigit() else delay
-            print(f"[wiki] HTTP {e.code}, backing off {pause:.0f}s (attempt {attempt + 1}/{MAX_RETRIES})", flush=True)
-            time.sleep(pause)
-            delay = min(delay * 2, 60)
-    raise RuntimeError("unreachable")
+        print(f"[wiki] maxlag: server busy, waiting {delay:.0f}s", flush=True)
+        time.sleep(delay)
+        delay = min(delay * 2, 60)
+    return data
 
 
 def category_titles(endpoint: str, category: str, limit: int) -> list[str]:
@@ -111,7 +88,6 @@ def category_titles(endpoint: str, category: str, limit: int) -> list[str]:
         cont = data.get("continue", {})
         if not cont:
             break
-        time.sleep(0.2)
     return out[:limit]
 
 
@@ -176,6 +152,7 @@ def main() -> int:
     ap.add_argument("--search", help="ingest top articles matching this query")
     ap.add_argument("--category-file", help="file of categories (one per line) to ingest in bulk")
     ap.add_argument("--search-file", help="file of search queries (one per line) to ingest in bulk")
+    ap.add_argument("--title-file", help="file of article titles (one per line) — used by expand_wave.py shards")
     ap.add_argument("--site", choices=list(SITES), default="wikipedia")
     ap.add_argument("--limit", type=int, default=40, help="per-category/search cap on titles")
     args = ap.parse_args()
@@ -186,6 +163,8 @@ def main() -> int:
         titles += category_titles(endpoint, args.category, args.limit)
     if args.search:
         titles += search_titles(endpoint, args.search, args.limit)
+    if args.title_file:
+        titles += _read_list_file(args.title_file)
     if args.category_file:
         for cat in _read_list_file(args.category_file):
             try:
@@ -203,7 +182,7 @@ def main() -> int:
             except Exception as e:  # noqa: BLE001
                 print(f"[wiki] search FAIL \"{q}\": {e}")
     if not titles:
-        ap.error("give article titles, --category, --search, --category-file, or --search-file")
+        ap.error("give article titles, --category, --search, --category-file, --search-file or --title-file")
 
     # de-dupe, preserve order
     seen, ordered = set(), []
@@ -213,7 +192,6 @@ def main() -> int:
     print(f"[wiki] ingesting {len(ordered)} {args.site} articles")
     for t in ordered:
         ingest_title(endpoint, args.site, t)
-        time.sleep(0.4)  # be polite to the API
     return 0
 
 

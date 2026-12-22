@@ -12,8 +12,8 @@ from __future__ import annotations
 
 import hashlib
 import re
+from html import unescape
 import sys
-import time
 from pathlib import Path
 from urllib.parse import urlparse
 
@@ -27,28 +27,55 @@ for _stream in (sys.stdout, sys.stderr):
     except (AttributeError, ValueError):
         pass
 
+from pipeline import http  # noqa: E402
+from pipeline.grounding import looks_like_error_page  # noqa: E402
 from pipeline.ingest import ingest_text_source  # noqa: E402
 
-UA = {"User-Agent": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 "
-                     "(KHTML, like Gecko) Chrome/125.0 Safari/537.36"}
+try:  # main-content extraction: drops menus, sidebars, footers, "related posts" listings
+    import trafilatura
+except ImportError:  # pragma: no cover — fall back to the crude stripper below
+    trafilatura = None
 
 
 def html_to_text(html: str) -> tuple[str, str]:
-    """Return (title, body_text) from raw HTML — crude readability, no deps."""
+    """Return (title, body_text). Main content via trafilatura; crude tag-stripping fallback.
+
+    The crude path only drops *semantic* non-content tags, so div-based mega-menus (tourmyindia:
+    "Hawa Mahal, Amber Fort, …" on every page) reached the extractor as article text.
+    """
     title = ""
     m = re.search(r"<title[^>]*>(.*?)</title>", html, re.I | re.S)
     if m:
-        title = re.sub(r"\s+", " ", m.group(1)).strip()
+        title = re.sub(r"\s+", " ", unescape(m.group(1))).strip()
+    if trafilatura is not None:
+        body = trafilatura.extract(html, include_comments=False, include_tables=True,
+                                   favor_precision=True, deduplicate=True)
+        if body and len(body) >= 200:
+            return title, body.strip()
+    return title, _crude_text(html)
+
+
+def _crude_text(html: str) -> str:
     # Drop non-content blocks, then strip tags.
     html = re.sub(r"<(script|style|nav|footer|header|form|aside|noscript)[^>]*>.*?</\1>", " ", html, flags=re.I | re.S)
     html = re.sub(r"<!--.*?-->", " ", html, flags=re.S)
     html = re.sub(r"<br\s*/?>", "\n", html, flags=re.I)
     html = re.sub(r"</(p|div|h[1-6]|li|tr)>", "\n", html, flags=re.I)
     text = re.sub(r"<[^>]+>", " ", html)
-    text = re.sub(r"&[a-z]+;", " ", text)
+    text = unescape(text)
     text = re.sub(r"[ \t]+", " ", text)
     text = re.sub(r"\n\s*\n+", "\n\n", text).strip()
-    return title, text
+    return text
+
+
+def _redirected_away(asked: str, final: str) -> bool:
+    """A moved/removed article often 30x-redirects to the site's home or a section index —
+    a 200 with the wrong content. Treat a redirect that drops most of the path as a miss."""
+    a, f = urlparse(asked), urlparse(final)
+    if a.netloc.replace("www.", "") != f.netloc.replace("www.", ""):
+        return True
+    ap, fp = a.path.strip("/"), f.path.strip("/")
+    return bool(ap) and (not fp or (ap != fp and len(fp) < len(ap) / 2))
 
 
 def ingest_url(url: str) -> None:
@@ -64,12 +91,18 @@ def ingest_url(url: str) -> None:
     except Exception:  # noqa: BLE001 — never let a dedup check block ingestion
         pass
     try:
-        r = requests.get(url, headers=UA, timeout=25)
-        r.raise_for_status()
+        # shared per-site budget (3 s between hits to one site, across all workers) + backoff
+        r = http.get(url, browser=True, timeout=25, log_prefix="[blog]")
     except requests.RequestException as e:
         print(f"[blog] FETCH FAIL {url}: {e}")
         return
+    if _redirected_away(url, r.url):
+        print(f"[blog] skip {url}: redirected to {r.url} (moved/removed page)")
+        return
     title, text = html_to_text(r.text)
+    if looks_like_error_page(text) or looks_like_error_page(title):
+        print(f"[blog] skip {url}: looks like an error / soft-404 page")
+        return
     # Articles can be long; cap to keep extraction chunking sane.
     text = text[:18000]
     site = urlparse(url).netloc.replace("www.", "")
@@ -85,13 +118,19 @@ def ingest_url(url: str) -> None:
 
 
 def main() -> None:
-    urls = sys.argv[1:]
+    args = sys.argv[1:]
+    urls: list[str] = []
+    if args[:1] == ["--url-file"] and len(args) >= 2:
+        with open(args[1], encoding="utf-8") as fh:
+            urls = [ln.strip() for ln in fh if ln.strip() and not ln.strip().startswith("#")]
+        urls += args[2:]
+    else:
+        urls = args
     if not urls:
-        print("usage: python scripts/ingest_blog.py <url> [url...]")
+        print("usage: python scripts/ingest_blog.py <url> [url...] | --url-file FILE")
         sys.exit(1)
     for u in urls:
-        ingest_url(u)
-        time.sleep(1)
+        ingest_url(u)  # pacing is per-site inside pipeline.http
 
 
 if __name__ == "__main__":

@@ -184,7 +184,7 @@ def mark_failed(conn: psycopg.Connection, source_id: str, reason: str) -> None:
 def list_extracted_sources(conn: psycopg.Connection) -> list[dict[str, Any]]:
     """Sources with a raw extraction ready to resolve."""
     return conn.execute(
-        "select id, video_id, raw_extraction, view_count, upload_date "
+        "select id, video_id, platform, transcript, raw_extraction, view_count, upload_date "
         "from sources where status='extracted' and raw_extraction is not null "
         "order by created_at"
     ).fetchall()

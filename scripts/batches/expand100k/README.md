@@ -54,3 +54,16 @@ HTTP 429 to 242 of 272 category listings (only 48 articles ingested, +97 entitie
 `ingest_wikipedia.py` now spaces API calls >=1 s per process, retries 429/503 with
 exponential backoff honouring `Retry-After`, and sends `maxlag=5`. Re-running a wave is
 safe: articles already ingested are skipped, so a re-run only fills what was dropped.
+
+## Article-level waves (use this from now on)
+
+`scripts/expand_wave.py` replaces `run_wave.sh`'s category sharding: it enumerates every title
+once, de-duplicates across categories, skips already-ingested articles, deals titles evenly to N
+workers, and consolidates once at the end (with the grounding gate and refreshed snapshots).
+All HTTP goes through `pipeline/http.py`, whose per-host budget is shared by every worker, so more
+workers means more LLM parallelism, not more pressure on Wikipedia or a blog.
+
+```bash
+PYTHONPATH=. python scripts/expand_wave.py --wiki-categories scripts/batches/expand100k/nature.txt --workers 4 --dry-run
+PYTHONPATH=. python scripts/expand_wave.py --wiki-categories scripts/batches/expand100k/nature.txt --workers 4
+```

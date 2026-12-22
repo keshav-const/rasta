@@ -35,7 +35,10 @@ def main() -> int:
     for s in sources:
         with db.connect() as conn:
             stats = stage6_resolve.resolve_source(conn, s)
-            db.mark_resolved(conn, s["id"])
+            if stats.get("error_page_source"):
+                db.mark_failed(conn, s["id"], "quarantined: stored text is an error/soft-404 page (grounding gate)")
+            else:
+                db.mark_resolved(conn, s["id"])
         totals.update(stats)
         summary = ", ".join(f"{k}={v}" for k, v in sorted(stats.items()))
         print(f"  {s['video_id']}: {summary or '(no entities)'}")

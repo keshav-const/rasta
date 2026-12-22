@@ -133,6 +133,18 @@ allow-list + extractor prompt).
 **Why a review queue instead of auto-accepting fuzzy matches?** To keep the graph clean — a wrong
 merge corrupts an entity's evidence. Borderline matches wait for a human rather than guess.
 
+**Grounding gate** (`pipeline/grounding.py`, applied in `resolve_source`). For *text* sources
+(blog, Wikipedia, Wikivoyage, Reddit) an extracted entity becomes evidence only if the stored text
+actually names it — as a phrase, by every distinctive token, or by a transliteration "skeleton"
+(Airavatesvara ≈ Airavateswara, Padmanabha Swamy ≈ Padmanabhaswamy); short names never fuzz, so
+"Hawa" can't be grounded by "have". Error / soft-404 pages are quarantined (`status=failed`). Why:
+a blog served an anti-bot "Sorry for inconvenience… 10000+ tours" page with HTTP 200 and the LLM
+extracted 28 places from the tour listing — "Hawa Mahal" wasn't in the text at all. Speech
+transcripts (video/podcast) are exempt: names are often misheard there. Measured on the live graph:
+126 of 12,036 text evidence rows (1.0%) removed — mostly 4 soft-404 pages — and 28 entities left
+with no support deactivated (`scripts/audit_grounding.py`, restorable JSONL backup); on 1,281
+freshly extracted entities the gate dropped 1 (0.1%).
+
 ---
 
 ## 6. Scoring
@@ -155,6 +167,19 @@ against India.
 **Why multiple providers instead of parallelizing one?** Free geocoders ban parallel hits to a
 single service; running N providers concurrently multiplies throughput *without* tripping any one's
 limit. This took coverage 86% → ~93%.
+
+**Destination anchoring** (`scripts/geocode_destinations.py` → `audit_geocodes.py`). The bbox check
+alone let the first India-wide hit for an ambiguous name win: Kutch's Wild Ass Sanctuary landed in
+Karnataka (LocationIQ, 1,519 km off), a Bir hotel in the Andaman Sea. Destinations had no
+coordinates (2 of 1,380), so each is now anchored: geocoder candidates for "<name>, India", each
+with a radius from its own bounding box (town ≈ 40 km, district/state larger), and ambiguous names
+are settled by the destination's own entities voting ("Bir" → Bir, Himachal — candidate #2 — by 15
+votes). Stored in `destinations.lat/lng` + `stats.geo` (no migration). The POI geocoder then
+searches *inside* the anchor (Nominatim/LocationIQ `viewbox+bounded`, Photon `bbox`, Geoapify
+`circle`) and rejects hits beyond the radius. The audit resets coordinates outside their
+destination's radius — but only where most of that destination's entities agree with the anchor
+(contested anchors are reported, never acted on) — backing up every reset and recording
+`attributes.geo_rejected`.
 
 ---
 
@@ -217,6 +242,31 @@ Both the graph tables and the API's `api_keys` table live here.
 
 ---
 
+## 9b. Batching & rate limits
+
+**`pipeline/http.py` — one polite HTTP layer for every fetcher** (Wikipedia, blogs, geocoders).
+The rate limit is enforced **per host across all processes** (a file lock + last-request
+timestamp per host under `$TMPDIR/rasta-ratelimit`), so N workers share one budget per site
+instead of each taking their own; 429/5xx retry with exponential backoff + jitter honouring
+`Retry-After`, and a 429 pushes the host's shared clock forward so *every* worker backs off.
+Budgets: Wikipedia/Wikivoyage 0.5 s, Nominatim 1.1 s (policy), unknown hosts (blogs) 3 s. API keys
+are redacted from every error message. Why: wave 1 ran 4 unspaced workers and Wikipedia answered
+429 to 242 of 272 category listings.
+
+**`scripts/expand_wave.py` — waves are batched by article, not by category.** Enumerate every
+title once (one process), de-duplicate across lists (an article sits in several categories),
+drop what's already ingested, then deal titles round-robin to N workers (balanced to within one).
+Blog URLs are interleaved by site so no worker queues behind one site's budget. Consolidates once
+(resolve with grounding → score → geocode → map/provenance/state snapshots) and reports measured
+yield and token cost. Why: category sharding put every 30-article "Archaeological sites in X"
+list on one worker (710 articles vs ~50–210 for the others).
+
+**Blogs** (`scripts/ingest_blog.py`): main-content extraction with trafilatura (menus, sidebars and
+"related posts" no longer reach the extractor), and soft-404 / redirected-to-home pages are
+rejected *before* the LLM call.
+
+---
+
 ## 10. Running it (quick reference)
 
 ```bash
@@ -226,6 +276,16 @@ bash scripts/run_batch.sh wikipedia scripts/batches/<list>.txt
 bash scripts/run_batch.sh blog      scripts/batches/<list>.txt
 PODCAST_LIMIT=2 bash scripts/run_batch.sh podcast scripts/batches/<list>.txt
 bash scripts/run_batch.sh video     scripts/batches/<list>.txt   # yt-dlp-curated IDs
+
+# expansion waves (article-level batching, shared rate limits, consolidates at the end)
+python scripts/expand_wave.py --wiki-categories scripts/batches/expand100k/nature.txt --workers 4
+python scripts/expand_wave.py --blog-urls scripts/batches/<urls>.txt --workers 3
+python scripts/expand_wave.py --wiki-categories <file> --dry-run      # plan only
+
+# data-quality audits (dry run by default; --apply backs up before changing anything)
+python scripts/audit_grounding.py
+python scripts/geocode_destinations.py && python scripts/audit_geocodes.py
+python -m unittest discover -s tests                                   # pipeline tests
 
 # consolidate (fold new sources into the live graph)
 python scripts/resolve.py && python scripts/score.py && \

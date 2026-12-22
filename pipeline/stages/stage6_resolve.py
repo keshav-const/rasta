@@ -16,6 +16,8 @@ from typing import Any
 
 import psycopg
 
+from pipeline import grounding
+
 from .. import db
 from ..normalize import canonical_destination, normalize, similarity, slugify
 
@@ -260,6 +262,20 @@ def resolve_source(conn: psycopg.Connection, source: dict[str, Any]) -> Counter:
     data = source["raw_extraction"] or {}
     stats: Counter = Counter()
     meta = {"view_count": source.get("view_count"), "upload_date": source.get("upload_date")}
-    for entity in data.get("entities", []) or []:
+    entities = data.get("entities", []) or []
+
+    # Grounding gate (pipeline/grounding.py): for text sources, only entities the stored text
+    # actually names become evidence; an error/soft-404 page yields none at all.
+    text = source.get("transcript") or ""
+    if source.get("platform") in grounding.TEXT_PLATFORMS and len(text) >= 200:
+        if grounding.looks_like_error_page(text):
+            stats["error_page_source"] += 1
+            return stats
+        entities, dropped = grounding.filter_entities(entities, text)
+        if dropped:
+            stats["ungrounded_dropped"] += len(dropped)
+            print(f"    [grounding] dropped {len(dropped)} not named in the text: {', '.join(dropped[:6])}")
+
+    for entity in entities:
         stats[resolve_entity(conn, source["id"], entity, meta)] += 1
     return stats

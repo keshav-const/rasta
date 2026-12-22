@@ -31,3 +31,5 @@ Thumbs.db
 
 # per-wave run logs (scripts/run_wave.sh)
 scripts/batches/expand100k/runs/
+# audit backups (restorable data rows; scripts/audit_*.py)
+scripts/batches/audits/
