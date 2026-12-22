@@ -134,6 +134,7 @@ totals. So both are **static JSON snapshots written at consolidation time** by t
 |---|---|---|---|
 | `public/data/poi-points.json` | `scripts/export_map_points.py` | `IndiaMap.tsx` (client `fetch`, lazy) | `{points:[{n,s,c,t,k,la,lo,src,sc}]}` ≈1 MB |
 | `data/provenance.json` | `scripts/export_provenance.py` | `/provenance` (build-time `import`) | breakdowns, a few KB |
+| `data/state-coverage.json` | `scripts/export_state_coverage.py` | `/map` "By state" (build-time `import`) | per-state counts + pre-projected SVG paths, ~85 KB |
 
 Both are regenerated after every expansion wave (`scripts/run_wave.sh`) and show their
 `generated_at`. Per-entity truth still comes live from the API; a snapshot is only ever a
@@ -157,6 +158,18 @@ toned to paper with a CSS filter (`.khoj-atlas-tiles`) — CARTO now watermarks 
 on every row + a "View as table" twin; tooltip on hover **and** keyboard focus; bars drop under
 their label on narrow screens. The site is light-only, so there is no dark palette to validate.
 The page states the honest headline — most entities are still single-sourced.
+
+**State coverage choropleth** (`_components/StateMap.tsx`, on `/map`). The graph has no state
+field (destinations are flat, addresses empty), so `export_state_coverage.py` assigns each
+geocoded entity to a state by pure-Python point-in-polygon against DataMeet's 36 state/UT
+polygons (CC BY 4.0, current post-2019 layer; see `scripts/data/README.md`), snapping points
+≤0.15° offshore to the nearest coast and reporting what it couldn't place. It ships shapes as
+pre-projected SVG paths (equirectangular × cos 22°), so the map is a plain SVG — no Leaflet,
+no tiles. Two metrics behind one toggle: entity count and share with 2+ sources (states under
+20 entities are shown as "too few to rate" instead of a noisy %). Colour is a single-hue
+vermilion ramp in 5 classes built in OKLCH and validated as an ordinal ramp on `paper-card`
+(light end 2.05:1). Hover/focus tooltip, click/Enter selects a state (top destinations →
+`/city/{slug}`), plus an all-states table view. Shapes are labelled as simplified and indicative.
 
 **Museum / gallery direction.** Light paper hero with a framed, captioned exhibit plate
 (`HeroPlate.tsx`, cross-fades, holds still under reduced motion), small-caps section eyebrows
@@ -331,9 +344,11 @@ web/
     _components/PoiMap.tsx            # client: keyless Leaflet + OSM tiles from lat/lng
     _components/IndiaMap.tsx          # client: India-wide density map from public/data/poi-points.json
     _components/BarRows.tsx           # client: accessible bar/meter rows + tooltip + table view
+    _components/StateMap.tsx          # client: SVG state choropleth from data/state-coverage.json
     _components/HeroPlate.tsx         # client: framed, captioned cross-fading exhibit plate
     _components/site-header.tsx       # Khoj brand, links into /explore /map /provenance /search /developers
   data/provenance.json                # snapshot (scripts/export_provenance.py)
+  data/state-coverage.json            # snapshot (scripts/export_state_coverage.py)
   public/data/poi-points.json         # snapshot (scripts/export_map_points.py)
   app/developers/
     page.tsx                        # landing — live stats + explorer + use-case reel + capability grid + CTAs

@@ -6,6 +6,8 @@ import { PageTexture } from "@/app/_components/PageTexture";
 import { Reveal } from "@/app/_components/reveal";
 import IndiaMap from "@/app/_components/IndiaMap";
 import { getStats } from "@/lib/khoj";
+import { StateMap, type StateCoverage } from "@/app/_components/StateMap";
+import coverage from "@/data/state-coverage.json";
 
 export const dynamic = "force-dynamic";
 export const metadata: Metadata = {
@@ -59,6 +61,32 @@ export default async function MapPage() {
             omitted rather than guessed.
           </p>
         </Reveal>
+
+        <section className="mt-20 border-t border-line pt-10" aria-labelledby="by-state">
+          <div className="eyebrow">By state</div>
+          <h2 id="by-state" className="mt-2 font-display text-3xl font-semibold text-ink">
+            Coverage across states &amp; union territories
+          </h2>
+          <p className="mt-2 max-w-2xl text-ink-soft">
+            Each geocoded entity counted in the state it falls in. Switch to corroboration to see where the graph is
+            best evidenced, not just biggest. Select a state for its top destinations.
+          </p>
+          <div className="mt-6">
+            {/* generated snapshot: TS infers per-row literal shapes from JSON, so assert the schema */}
+            <StateMap data={coverage as unknown as StateCoverage} />
+          </div>
+          <p className="mt-4 text-xs text-ink-mute">
+            {nf.format(coverage.placed)} geocoded entities placed ({nf.format(coverage.snapped_offshore)} snapped to the
+            nearest coast from just offshore; {nf.format(coverage.unplaced)} could not be placed). Entities without
+            coordinates ({nf.format(coverage.not_geocoded)}, mostly region-wide culture) aren’t counted. State shapes are
+            simplified and indicative —{" "}
+            <a href="https://github.com/datameet/maps" className="underline hover:text-ink" rel="noopener noreferrer" target="_blank">
+              DataMeet India community
+            </a>
+            , CC BY 4.0. Snapshot of{" "}
+            {new Date(coverage.generated_at).toLocaleDateString("en-IN", { day: "numeric", month: "short", year: "numeric" })}.
+          </p>
+        </section>
       </main>
       <SiteFooter />
     </div>
