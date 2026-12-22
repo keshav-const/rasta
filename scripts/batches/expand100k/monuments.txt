@@ -1,0 +1,273 @@
+# monuments: 8 templates x 34 states/UTs
+Forts in Andhra Pradesh
+Palaces in Andhra Pradesh
+Monuments and memorials in Andhra Pradesh
+Mausoleums in Andhra Pradesh
+Archaeological sites in Andhra Pradesh
+Stepwells in Andhra Pradesh
+Gates in Andhra Pradesh
+Havelis in Andhra Pradesh
+Forts in Arunachal Pradesh
+Palaces in Arunachal Pradesh
+Monuments and memorials in Arunachal Pradesh
+Mausoleums in Arunachal Pradesh
+Archaeological sites in Arunachal Pradesh
+Stepwells in Arunachal Pradesh
+Gates in Arunachal Pradesh
+Havelis in Arunachal Pradesh
+Forts in Assam
+Palaces in Assam
+Monuments and memorials in Assam
+Mausoleums in Assam
+Archaeological sites in Assam
+Stepwells in Assam
+Gates in Assam
+Havelis in Assam
+Forts in Bihar
+Palaces in Bihar
+Monuments and memorials in Bihar
+Mausoleums in Bihar
+Archaeological sites in Bihar
+Stepwells in Bihar
+Gates in Bihar
+Havelis in Bihar
+Forts in Chhattisgarh
+Palaces in Chhattisgarh
+Monuments and memorials in Chhattisgarh
+Mausoleums in Chhattisgarh
+Archaeological sites in Chhattisgarh
+Stepwells in Chhattisgarh
+Gates in Chhattisgarh
+Havelis in Chhattisgarh
+Forts in Goa
+Palaces in Goa
+Monuments and memorials in Goa
+Mausoleums in Goa
+Archaeological sites in Goa
+Stepwells in Goa
+Gates in Goa
+Havelis in Goa
+Forts in Gujarat
+Palaces in Gujarat
+Monuments and memorials in Gujarat
+Mausoleums in Gujarat
+Archaeological sites in Gujarat
+Stepwells in Gujarat
+Gates in Gujarat
+Havelis in Gujarat
+Forts in Haryana
+Palaces in Haryana
+Monuments and memorials in Haryana
+Mausoleums in Haryana
+Archaeological sites in Haryana
+Stepwells in Haryana
+Gates in Haryana
+Havelis in Haryana
+Forts in Himachal Pradesh
+Palaces in Himachal Pradesh
+Monuments and memorials in Himachal Pradesh
+Mausoleums in Himachal Pradesh
+Archaeological sites in Himachal Pradesh
+Stepwells in Himachal Pradesh
+Gates in Himachal Pradesh
+Havelis in Himachal Pradesh
+Forts in Jharkhand
+Palaces in Jharkhand
+Monuments and memorials in Jharkhand
+Mausoleums in Jharkhand
+Archaeological sites in Jharkhand
+Stepwells in Jharkhand
+Gates in Jharkhand
+Havelis in Jharkhand
+Forts in Karnataka
+Palaces in Karnataka
+Monuments and memorials in Karnataka
+Mausoleums in Karnataka
+Archaeological sites in Karnataka
+Stepwells in Karnataka
+Gates in Karnataka
+Havelis in Karnataka
+Forts in Kerala
+Palaces in Kerala
+Monuments and memorials in Kerala
+Mausoleums in Kerala
+Archaeological sites in Kerala
+Stepwells in Kerala
+Gates in Kerala
+Havelis in Kerala
+Forts in Madhya Pradesh
+Palaces in Madhya Pradesh
+Monuments and memorials in Madhya Pradesh
+Mausoleums in Madhya Pradesh
+Archaeological sites in Madhya Pradesh
+Stepwells in Madhya Pradesh
+Gates in Madhya Pradesh
+Havelis in Madhya Pradesh
+Forts in Maharashtra
+Palaces in Maharashtra
+Monuments and memorials in Maharashtra
+Mausoleums in Maharashtra
+Archaeological sites in Maharashtra
+Stepwells in Maharashtra
+Gates in Maharashtra
+Havelis in Maharashtra
+Forts in Manipur
+Palaces in Manipur
+Monuments and memorials in Manipur
+Mausoleums in Manipur
+Archaeological sites in Manipur
+Stepwells in Manipur
+Gates in Manipur
+Havelis in Manipur
+Forts in Meghalaya
+Palaces in Meghalaya
+Monuments and memorials in Meghalaya
+Mausoleums in Meghalaya
+Archaeological sites in Meghalaya
+Stepwells in Meghalaya
+Gates in Meghalaya
+Havelis in Meghalaya
+Forts in Mizoram
+Palaces in Mizoram
+Monuments and memorials in Mizoram
+Mausoleums in Mizoram
+Archaeological sites in Mizoram
+Stepwells in Mizoram
+Gates in Mizoram
+Havelis in Mizoram
+Forts in Nagaland
+Palaces in Nagaland
+Monuments and memorials in Nagaland
+Mausoleums in Nagaland
+Archaeological sites in Nagaland
+Stepwells in Nagaland
+Gates in Nagaland
+Havelis in Nagaland
+Forts in Odisha
+Palaces in Odisha
+Monuments and memorials in Odisha
+Mausoleums in Odisha
+Archaeological sites in Odisha
+Stepwells in Odisha
+Gates in Odisha
+Havelis in Odisha
+Forts in Punjab
+Palaces in Punjab
+Monuments and memorials in Punjab
+Mausoleums in Punjab
+Archaeological sites in Punjab
+Stepwells in Punjab
+Gates in Punjab
+Havelis in Punjab
+Forts in Rajasthan
+Palaces in Rajasthan
+Monuments and memorials in Rajasthan
+Mausoleums in Rajasthan
+Archaeological sites in Rajasthan
+Stepwells in Rajasthan
+Gates in Rajasthan
+Havelis in Rajasthan
+Forts in Sikkim
+Palaces in Sikkim
+Monuments and memorials in Sikkim
+Mausoleums in Sikkim
+Archaeological sites in Sikkim
+Stepwells in Sikkim
+Gates in Sikkim
+Havelis in Sikkim
+Forts in Tamil Nadu
+Palaces in Tamil Nadu
+Monuments and memorials in Tamil Nadu
+Mausoleums in Tamil Nadu
+Archaeological sites in Tamil Nadu
+Stepwells in Tamil Nadu
+Gates in Tamil Nadu
+Havelis in Tamil Nadu
+Forts in Telangana
+Palaces in Telangana
+Monuments and memorials in Telangana
+Mausoleums in Telangana
+Archaeological sites in Telangana
+Stepwells in Telangana
+Gates in Telangana
+Havelis in Telangana
+Forts in Tripura
+Palaces in Tripura
+Monuments and memorials in Tripura
+Mausoleums in Tripura
+Archaeological sites in Tripura
+Stepwells in Tripura
+Gates in Tripura
+Havelis in Tripura
+Forts in Uttar Pradesh
+Palaces in Uttar Pradesh
+Monuments and memorials in Uttar Pradesh
+Mausoleums in Uttar Pradesh
+Archaeological sites in Uttar Pradesh
+Stepwells in Uttar Pradesh
+Gates in Uttar Pradesh
+Havelis in Uttar Pradesh
+Forts in Uttarakhand
+Palaces in Uttarakhand
+Monuments and memorials in Uttarakhand
+Mausoleums in Uttarakhand
+Archaeological sites in Uttarakhand
+Stepwells in Uttarakhand
+Gates in Uttarakhand
+Havelis in Uttarakhand
+Forts in West Bengal
+Palaces in West Bengal
+Monuments and memorials in West Bengal
+Mausoleums in West Bengal
+Archaeological sites in West Bengal
+Stepwells in West Bengal
+Gates in West Bengal
+Havelis in West Bengal
+Forts in Delhi
+Palaces in Delhi
+Monuments and memorials in Delhi
+Mausoleums in Delhi
+Archaeological sites in Delhi
+Stepwells in Delhi
+Gates in Delhi
+Havelis in Delhi
+Forts in Jammu and Kashmir
+Palaces in Jammu and Kashmir
+Monuments and memorials in Jammu and Kashmir
+Mausoleums in Jammu and Kashmir
+Archaeological sites in Jammu and Kashmir
+Stepwells in Jammu and Kashmir
+Gates in Jammu and Kashmir
+Havelis in Jammu and Kashmir
+Forts in Ladakh
+Palaces in Ladakh
+Monuments and memorials in Ladakh
+Mausoleums in Ladakh
+Archaeological sites in Ladakh
+Stepwells in Ladakh
+Gates in Ladakh
+Havelis in Ladakh
+Forts in Puducherry
+Palaces in Puducherry
+Monuments and memorials in Puducherry
+Mausoleums in Puducherry
+Archaeological sites in Puducherry
+Stepwells in Puducherry
+Gates in Puducherry
+Havelis in Puducherry
+Forts in Chandigarh
+Palaces in Chandigarh
+Monuments and memorials in Chandigarh
+Mausoleums in Chandigarh
+Archaeological sites in Chandigarh
+Stepwells in Chandigarh
+Gates in Chandigarh
+Havelis in Chandigarh
+Forts in Andaman and Nicobar Islands
+Palaces in Andaman and Nicobar Islands
+Monuments and memorials in Andaman and Nicobar Islands
+Mausoleums in Andaman and Nicobar Islands
+Archaeological sites in Andaman and Nicobar Islands
+Stepwells in Andaman and Nicobar Islands
+Gates in Andaman and Nicobar Islands
+Havelis in Andaman and Nicobar Islands

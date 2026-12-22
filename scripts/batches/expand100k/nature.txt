@@ -1,0 +1,443 @@
+# nature: 13 templates x 34 states/UTs
+National parks of Andhra Pradesh
+Wildlife sanctuaries of Andhra Pradesh
+Bird sanctuaries of Andhra Pradesh
+Tiger reserves of Andhra Pradesh
+Waterfalls of Andhra Pradesh
+Lakes of Andhra Pradesh
+Beaches of Andhra Pradesh
+Hill stations in Andhra Pradesh
+Mountain passes of Andhra Pradesh
+Caves of Andhra Pradesh
+Rivers of Andhra Pradesh
+Dams in Andhra Pradesh
+Gardens in Andhra Pradesh
+National parks of Arunachal Pradesh
+Wildlife sanctuaries of Arunachal Pradesh
+Bird sanctuaries of Arunachal Pradesh
+Tiger reserves of Arunachal Pradesh
+Waterfalls of Arunachal Pradesh
+Lakes of Arunachal Pradesh
+Beaches of Arunachal Pradesh
+Hill stations in Arunachal Pradesh
+Mountain passes of Arunachal Pradesh
+Caves of Arunachal Pradesh
+Rivers of Arunachal Pradesh
+Dams in Arunachal Pradesh
+Gardens in Arunachal Pradesh
+National parks of Assam
+Wildlife sanctuaries of Assam
+Bird sanctuaries of Assam
+Tiger reserves of Assam
+Waterfalls of Assam
+Lakes of Assam
+Beaches of Assam
+Hill stations in Assam
+Mountain passes of Assam
+Caves of Assam
+Rivers of Assam
+Dams in Assam
+Gardens in Assam
+National parks of Bihar
+Wildlife sanctuaries of Bihar
+Bird sanctuaries of Bihar
+Tiger reserves of Bihar
+Waterfalls of Bihar
+Lakes of Bihar
+Beaches of Bihar
+Hill stations in Bihar
+Mountain passes of Bihar
+Caves of Bihar
+Rivers of Bihar
+Dams in Bihar
+Gardens in Bihar
+National parks of Chhattisgarh
+Wildlife sanctuaries of Chhattisgarh
+Bird sanctuaries of Chhattisgarh
+Tiger reserves of Chhattisgarh
+Waterfalls of Chhattisgarh
+Lakes of Chhattisgarh
+Beaches of Chhattisgarh
+Hill stations in Chhattisgarh
+Mountain passes of Chhattisgarh
+Caves of Chhattisgarh
+Rivers of Chhattisgarh
+Dams in Chhattisgarh
+Gardens in Chhattisgarh
+National parks of Goa
+Wildlife sanctuaries of Goa
+Bird sanctuaries of Goa
+Tiger reserves of Goa
+Waterfalls of Goa
+Lakes of Goa
+Beaches of Goa
+Hill stations in Goa
+Mountain passes of Goa
+Caves of Goa
+Rivers of Goa
+Dams in Goa
+Gardens in Goa
+National parks of Gujarat
+Wildlife sanctuaries of Gujarat
+Bird sanctuaries of Gujarat
+Tiger reserves of Gujarat
+Waterfalls of Gujarat
+Lakes of Gujarat
+Beaches of Gujarat
+Hill stations in Gujarat
+Mountain passes of Gujarat
+Caves of Gujarat
+Rivers of Gujarat
+Dams in Gujarat
+Gardens in Gujarat
+National parks of Haryana
+Wildlife sanctuaries of Haryana
+Bird sanctuaries of Haryana
+Tiger reserves of Haryana
+Waterfalls of Haryana
+Lakes of Haryana
+Beaches of Haryana
+Hill stations in Haryana
+Mountain passes of Haryana
+Caves of Haryana
+Rivers of Haryana
+Dams in Haryana
+Gardens in Haryana
+National parks of Himachal Pradesh
+Wildlife sanctuaries of Himachal Pradesh
+Bird sanctuaries of Himachal Pradesh
+Tiger reserves of Himachal Pradesh
+Waterfalls of Himachal Pradesh
+Lakes of Himachal Pradesh
+Beaches of Himachal Pradesh
+Hill stations in Himachal Pradesh
+Mountain passes of Himachal Pradesh
+Caves of Himachal Pradesh
+Rivers of Himachal Pradesh
+Dams in Himachal Pradesh
+Gardens in Himachal Pradesh
+National parks of Jharkhand
+Wildlife sanctuaries of Jharkhand
+Bird sanctuaries of Jharkhand
+Tiger reserves of Jharkhand
+Waterfalls of Jharkhand
+Lakes of Jharkhand
+Beaches of Jharkhand
+Hill stations in Jharkhand
+Mountain passes of Jharkhand
+Caves of Jharkhand
+Rivers of Jharkhand
+Dams in Jharkhand
+Gardens in Jharkhand
+National parks of Karnataka
+Wildlife sanctuaries of Karnataka
+Bird sanctuaries of Karnataka
+Tiger reserves of Karnataka
+Waterfalls of Karnataka
+Lakes of Karnataka
+Beaches of Karnataka
+Hill stations in Karnataka
+Mountain passes of Karnataka
+Caves of Karnataka
+Rivers of Karnataka
+Dams in Karnataka
+Gardens in Karnataka
+National parks of Kerala
+Wildlife sanctuaries of Kerala
+Bird sanctuaries of Kerala
+Tiger reserves of Kerala
+Waterfalls of Kerala
+Lakes of Kerala
+Beaches of Kerala
+Hill stations in Kerala
+Mountain passes of Kerala
+Caves of Kerala
+Rivers of Kerala
+Dams in Kerala
+Gardens in Kerala
+National parks of Madhya Pradesh
+Wildlife sanctuaries of Madhya Pradesh
+Bird sanctuaries of Madhya Pradesh
+Tiger reserves of Madhya Pradesh
+Waterfalls of Madhya Pradesh
+Lakes of Madhya Pradesh
+Beaches of Madhya Pradesh
+Hill stations in Madhya Pradesh
+Mountain passes of Madhya Pradesh
+Caves of Madhya Pradesh
+Rivers of Madhya Pradesh
+Dams in Madhya Pradesh
+Gardens in Madhya Pradesh
+National parks of Maharashtra
+Wildlife sanctuaries of Maharashtra
+Bird sanctuaries of Maharashtra
+Tiger reserves of Maharashtra
+Waterfalls of Maharashtra
+Lakes of Maharashtra
+Beaches of Maharashtra
+Hill stations in Maharashtra
+Mountain passes of Maharashtra
+Caves of Maharashtra
+Rivers of Maharashtra
+Dams in Maharashtra
+Gardens in Maharashtra
+National parks of Manipur
+Wildlife sanctuaries of Manipur
+Bird sanctuaries of Manipur
+Tiger reserves of Manipur
+Waterfalls of Manipur
+Lakes of Manipur
+Beaches of Manipur
+Hill stations in Manipur
+Mountain passes of Manipur
+Caves of Manipur
+Rivers of Manipur
+Dams in Manipur
+Gardens in Manipur
+National parks of Meghalaya
+Wildlife sanctuaries of Meghalaya
+Bird sanctuaries of Meghalaya
+Tiger reserves of Meghalaya
+Waterfalls of Meghalaya
+Lakes of Meghalaya
+Beaches of Meghalaya
+Hill stations in Meghalaya
+Mountain passes of Meghalaya
+Caves of Meghalaya
+Rivers of Meghalaya
+Dams in Meghalaya
+Gardens in Meghalaya
+National parks of Mizoram
+Wildlife sanctuaries of Mizoram
+Bird sanctuaries of Mizoram
+Tiger reserves of Mizoram
+Waterfalls of Mizoram
+Lakes of Mizoram
+Beaches of Mizoram
+Hill stations in Mizoram
+Mountain passes of Mizoram
+Caves of Mizoram
+Rivers of Mizoram
+Dams in Mizoram
+Gardens in Mizoram
+National parks of Nagaland
+Wildlife sanctuaries of Nagaland
+Bird sanctuaries of Nagaland
+Tiger reserves of Nagaland
+Waterfalls of Nagaland
+Lakes of Nagaland
+Beaches of Nagaland
+Hill stations in Nagaland
+Mountain passes of Nagaland
+Caves of Nagaland
+Rivers of Nagaland
+Dams in Nagaland
+Gardens in Nagaland
+National parks of Odisha
+Wildlife sanctuaries of Odisha
+Bird sanctuaries of Odisha
+Tiger reserves of Odisha
+Waterfalls of Odisha
+Lakes of Odisha
+Beaches of Odisha
+Hill stations in Odisha
+Mountain passes of Odisha
+Caves of Odisha
+Rivers of Odisha
+Dams in Odisha
+Gardens in Odisha
+National parks of Punjab
+Wildlife sanctuaries of Punjab
+Bird sanctuaries of Punjab
+Tiger reserves of Punjab
+Waterfalls of Punjab
+Lakes of Punjab
+Beaches of Punjab
+Hill stations in Punjab
+Mountain passes of Punjab
+Caves of Punjab
+Rivers of Punjab
+Dams in Punjab
+Gardens in Punjab
+National parks of Rajasthan
+Wildlife sanctuaries of Rajasthan
+Bird sanctuaries of Rajasthan
+Tiger reserves of Rajasthan
+Waterfalls of Rajasthan
+Lakes of Rajasthan
+Beaches of Rajasthan
+Hill stations in Rajasthan
+Mountain passes of Rajasthan
+Caves of Rajasthan
+Rivers of Rajasthan
+Dams in Rajasthan
+Gardens in Rajasthan
+National parks of Sikkim
+Wildlife sanctuaries of Sikkim
+Bird sanctuaries of Sikkim
+Tiger reserves of Sikkim
+Waterfalls of Sikkim
+Lakes of Sikkim
+Beaches of Sikkim
+Hill stations in Sikkim
+Mountain passes of Sikkim
+Caves of Sikkim
+Rivers of Sikkim
+Dams in Sikkim
+Gardens in Sikkim
+National parks of Tamil Nadu
+Wildlife sanctuaries of Tamil Nadu
+Bird sanctuaries of Tamil Nadu
+Tiger reserves of Tamil Nadu
+Waterfalls of Tamil Nadu
+Lakes of Tamil Nadu
+Beaches of Tamil Nadu
+Hill stations in Tamil Nadu
+Mountain passes of Tamil Nadu
+Caves of Tamil Nadu
+Rivers of Tamil Nadu
+Dams in Tamil Nadu
+Gardens in Tamil Nadu
+National parks of Telangana
+Wildlife sanctuaries of Telangana
+Bird sanctuaries of Telangana
+Tiger reserves of Telangana
+Waterfalls of Telangana
+Lakes of Telangana
+Beaches of Telangana
+Hill stations in Telangana
+Mountain passes of Telangana
+Caves of Telangana
+Rivers of Telangana
+Dams in Telangana
+Gardens in Telangana
+National parks of Tripura
+Wildlife sanctuaries of Tripura
+Bird sanctuaries of Tripura
+Tiger reserves of Tripura
+Waterfalls of Tripura
+Lakes of Tripura
+Beaches of Tripura
+Hill stations in Tripura
+Mountain passes of Tripura
+Caves of Tripura
+Rivers of Tripura
+Dams in Tripura
+Gardens in Tripura
+National parks of Uttar Pradesh
+Wildlife sanctuaries of Uttar Pradesh
+Bird sanctuaries of Uttar Pradesh
+Tiger reserves of Uttar Pradesh
+Waterfalls of Uttar Pradesh
+Lakes of Uttar Pradesh
+Beaches of Uttar Pradesh
+Hill stations in Uttar Pradesh
+Mountain passes of Uttar Pradesh
+Caves of Uttar Pradesh
+Rivers of Uttar Pradesh
+Dams in Uttar Pradesh
+Gardens in Uttar Pradesh
+National parks of Uttarakhand
+Wildlife sanctuaries of Uttarakhand
+Bird sanctuaries of Uttarakhand
+Tiger reserves of Uttarakhand
+Waterfalls of Uttarakhand
+Lakes of Uttarakhand
+Beaches of Uttarakhand
+Hill stations in Uttarakhand
+Mountain passes of Uttarakhand
+Caves of Uttarakhand
+Rivers of Uttarakhand
+Dams in Uttarakhand
+Gardens in Uttarakhand
+National parks of West Bengal
+Wildlife sanctuaries of West Bengal
+Bird sanctuaries of West Bengal
+Tiger reserves of West Bengal
+Waterfalls of West Bengal
+Lakes of West Bengal
+Beaches of West Bengal
+Hill stations in West Bengal
+Mountain passes of West Bengal
+Caves of West Bengal
+Rivers of West Bengal
+Dams in West Bengal
+Gardens in West Bengal
+National parks of Delhi
+Wildlife sanctuaries of Delhi
+Bird sanctuaries of Delhi
+Tiger reserves of Delhi
+Waterfalls of Delhi
+Lakes of Delhi
+Beaches of Delhi
+Hill stations in Delhi
+Mountain passes of Delhi
+Caves of Delhi
+Rivers of Delhi
+Dams in Delhi
+Gardens in Delhi
+National parks of Jammu and Kashmir
+Wildlife sanctuaries of Jammu and Kashmir
+Bird sanctuaries of Jammu and Kashmir
+Tiger reserves of Jammu and Kashmir
+Waterfalls of Jammu and Kashmir
+Lakes of Jammu and Kashmir
+Beaches of Jammu and Kashmir
+Hill stations in Jammu and Kashmir
+Mountain passes of Jammu and Kashmir
+Caves of Jammu and Kashmir
+Rivers of Jammu and Kashmir
+Dams in Jammu and Kashmir
+Gardens in Jammu and Kashmir
+National parks of Ladakh
+Wildlife sanctuaries of Ladakh
+Bird sanctuaries of Ladakh
+Tiger reserves of Ladakh
+Waterfalls of Ladakh
+Lakes of Ladakh
+Beaches of Ladakh
+Hill stations in Ladakh
+Mountain passes of Ladakh
+Caves of Ladakh
+Rivers of Ladakh
+Dams in Ladakh
+Gardens in Ladakh
+National parks of Puducherry
+Wildlife sanctuaries of Puducherry
+Bird sanctuaries of Puducherry
+Tiger reserves of Puducherry
+Waterfalls of Puducherry
+Lakes of Puducherry
+Beaches of Puducherry
+Hill stations in Puducherry
+Mountain passes of Puducherry
+Caves of Puducherry
+Rivers of Puducherry
+Dams in Puducherry
+Gardens in Puducherry
+National parks of Chandigarh
+Wildlife sanctuaries of Chandigarh
+Bird sanctuaries of Chandigarh
+Tiger reserves of Chandigarh
+Waterfalls of Chandigarh
+Lakes of Chandigarh
+Beaches of Chandigarh
+Hill stations in Chandigarh
+Mountain passes of Chandigarh
+Caves of Chandigarh
+Rivers of Chandigarh
+Dams in Chandigarh
+Gardens in Chandigarh
+National parks of Andaman and Nicobar Islands
+Wildlife sanctuaries of Andaman and Nicobar Islands
+Bird sanctuaries of Andaman and Nicobar Islands
+Tiger reserves of Andaman and Nicobar Islands
+Waterfalls of Andaman and Nicobar Islands
+Lakes of Andaman and Nicobar Islands
+Beaches of Andaman and Nicobar Islands
+Hill stations in Andaman and Nicobar Islands
+Mountain passes of Andaman and Nicobar Islands
+Caves of Andaman and Nicobar Islands
+Rivers of Andaman and Nicobar Islands
+Dams in Andaman and Nicobar Islands
+Gardens in Andaman and Nicobar Islands

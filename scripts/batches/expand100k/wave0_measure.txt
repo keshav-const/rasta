@@ -1,0 +1,10 @@
+# Wave 0 — measurement wave. Diverse leaf categories across the 100k-push domains, used to
+# measure real article -> net-new-POI yield + cost before scaling. One Wikipedia category per line.
+Forts in Rajasthan
+Wildlife sanctuaries of Karnataka
+Beaches of Kerala
+Hindu temples in Tamil Nadu
+Waterfalls of Karnataka
+Monuments and memorials in Delhi
+Museums in Maharashtra
+Hill stations in Himachal Pradesh

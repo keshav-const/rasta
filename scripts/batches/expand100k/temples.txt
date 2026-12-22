@@ -1,0 +1,239 @@
+# temples: 7 templates x 34 states/UTs
+Hindu temples in Andhra Pradesh
+Jain temples in Andhra Pradesh
+Churches in Andhra Pradesh
+Mosques in Andhra Pradesh
+Gurdwaras in Andhra Pradesh
+Buddhist temples in Andhra Pradesh
+Pilgrimage sites in Andhra Pradesh
+Hindu temples in Arunachal Pradesh
+Jain temples in Arunachal Pradesh
+Churches in Arunachal Pradesh
+Mosques in Arunachal Pradesh
+Gurdwaras in Arunachal Pradesh
+Buddhist temples in Arunachal Pradesh
+Pilgrimage sites in Arunachal Pradesh
+Hindu temples in Assam
+Jain temples in Assam
+Churches in Assam
+Mosques in Assam
+Gurdwaras in Assam
+Buddhist temples in Assam
+Pilgrimage sites in Assam
+Hindu temples in Bihar
+Jain temples in Bihar
+Churches in Bihar
+Mosques in Bihar
+Gurdwaras in Bihar
+Buddhist temples in Bihar
+Pilgrimage sites in Bihar
+Hindu temples in Chhattisgarh
+Jain temples in Chhattisgarh
+Churches in Chhattisgarh
+Mosques in Chhattisgarh
+Gurdwaras in Chhattisgarh
+Buddhist temples in Chhattisgarh
+Pilgrimage sites in Chhattisgarh
+Hindu temples in Goa
+Jain temples in Goa
+Churches in Goa
+Mosques in Goa
+Gurdwaras in Goa
+Buddhist temples in Goa
+Pilgrimage sites in Goa
+Hindu temples in Gujarat
+Jain temples in Gujarat
+Churches in Gujarat
+Mosques in Gujarat
+Gurdwaras in Gujarat
+Buddhist temples in Gujarat
+Pilgrimage sites in Gujarat
+Hindu temples in Haryana
+Jain temples in Haryana
+Churches in Haryana
+Mosques in Haryana
+Gurdwaras in Haryana
+Buddhist temples in Haryana
+Pilgrimage sites in Haryana
+Hindu temples in Himachal Pradesh
+Jain temples in Himachal Pradesh
+Churches in Himachal Pradesh
+Mosques in Himachal Pradesh
+Gurdwaras in Himachal Pradesh
+Buddhist temples in Himachal Pradesh
+Pilgrimage sites in Himachal Pradesh
+Hindu temples in Jharkhand
+Jain temples in Jharkhand
+Churches in Jharkhand
+Mosques in Jharkhand
+Gurdwaras in Jharkhand
+Buddhist temples in Jharkhand
+Pilgrimage sites in Jharkhand
+Hindu temples in Karnataka
+Jain temples in Karnataka
+Churches in Karnataka
+Mosques in Karnataka
+Gurdwaras in Karnataka
+Buddhist temples in Karnataka
+Pilgrimage sites in Karnataka
+Hindu temples in Kerala
+Jain temples in Kerala
+Churches in Kerala
+Mosques in Kerala
+Gurdwaras in Kerala
+Buddhist temples in Kerala
+Pilgrimage sites in Kerala
+Hindu temples in Madhya Pradesh
+Jain temples in Madhya Pradesh
+Churches in Madhya Pradesh
+Mosques in Madhya Pradesh
+Gurdwaras in Madhya Pradesh
+Buddhist temples in Madhya Pradesh
+Pilgrimage sites in Madhya Pradesh
+Hindu temples in Maharashtra
+Jain temples in Maharashtra
+Churches in Maharashtra
+Mosques in Maharashtra
+Gurdwaras in Maharashtra
+Buddhist temples in Maharashtra
+Pilgrimage sites in Maharashtra
+Hindu temples in Manipur
+Jain temples in Manipur
+Churches in Manipur
+Mosques in Manipur
+Gurdwaras in Manipur
+Buddhist temples in Manipur
+Pilgrimage sites in Manipur
+Hindu temples in Meghalaya
+Jain temples in Meghalaya
+Churches in Meghalaya
+Mosques in Meghalaya
+Gurdwaras in Meghalaya
+Buddhist temples in Meghalaya
+Pilgrimage sites in Meghalaya
+Hindu temples in Mizoram
+Jain temples in Mizoram
+Churches in Mizoram
+Mosques in Mizoram
+Gurdwaras in Mizoram
+Buddhist temples in Mizoram
+Pilgrimage sites in Mizoram
+Hindu temples in Nagaland
+Jain temples in Nagaland
+Churches in Nagaland
+Mosques in Nagaland
+Gurdwaras in Nagaland
+Buddhist temples in Nagaland
+Pilgrimage sites in Nagaland
+Hindu temples in Odisha
+Jain temples in Odisha
+Churches in Odisha
+Mosques in Odisha
+Gurdwaras in Odisha
+Buddhist temples in Odisha
+Pilgrimage sites in Odisha
+Hindu temples in Punjab
+Jain temples in Punjab
+Churches in Punjab
+Mosques in Punjab
+Gurdwaras in Punjab
+Buddhist temples in Punjab
+Pilgrimage sites in Punjab
+Hindu temples in Rajasthan
+Jain temples in Rajasthan
+Churches in Rajasthan
+Mosques in Rajasthan
+Gurdwaras in Rajasthan
+Buddhist temples in Rajasthan
+Pilgrimage sites in Rajasthan
+Hindu temples in Sikkim
+Jain temples in Sikkim
+Churches in Sikkim
+Mosques in Sikkim
+Gurdwaras in Sikkim
+Buddhist temples in Sikkim
+Pilgrimage sites in Sikkim
+Hindu temples in Tamil Nadu
+Jain temples in Tamil Nadu
+Churches in Tamil Nadu
+Mosques in Tamil Nadu
+Gurdwaras in Tamil Nadu
+Buddhist temples in Tamil Nadu
+Pilgrimage sites in Tamil Nadu
+Hindu temples in Telangana
+Jain temples in Telangana
+Churches in Telangana
+Mosques in Telangana
+Gurdwaras in Telangana
+Buddhist temples in Telangana
+Pilgrimage sites in Telangana
+Hindu temples in Tripura
+Jain temples in Tripura
+Churches in Tripura
+Mosques in Tripura
+Gurdwaras in Tripura
+Buddhist temples in Tripura
+Pilgrimage sites in Tripura
+Hindu temples in Uttar Pradesh
+Jain temples in Uttar Pradesh
+Churches in Uttar Pradesh
+Mosques in Uttar Pradesh
+Gurdwaras in Uttar Pradesh
+Buddhist temples in Uttar Pradesh
+Pilgrimage sites in Uttar Pradesh
+Hindu temples in Uttarakhand
+Jain temples in Uttarakhand
+Churches in Uttarakhand
+Mosques in Uttarakhand
+Gurdwaras in Uttarakhand
+Buddhist temples in Uttarakhand
+Pilgrimage sites in Uttarakhand
+Hindu temples in West Bengal
+Jain temples in West Bengal
+Churches in West Bengal
+Mosques in West Bengal
+Gurdwaras in West Bengal
+Buddhist temples in West Bengal
+Pilgrimage sites in West Bengal
+Hindu temples in Delhi
+Jain temples in Delhi
+Churches in Delhi
+Mosques in Delhi
+Gurdwaras in Delhi
+Buddhist temples in Delhi
+Pilgrimage sites in Delhi
+Hindu temples in Jammu and Kashmir
+Jain temples in Jammu and Kashmir
+Churches in Jammu and Kashmir
+Mosques in Jammu and Kashmir
+Gurdwaras in Jammu and Kashmir
+Buddhist temples in Jammu and Kashmir
+Pilgrimage sites in Jammu and Kashmir
+Hindu temples in Ladakh
+Jain temples in Ladakh
+Churches in Ladakh
+Mosques in Ladakh
+Gurdwaras in Ladakh
+Buddhist temples in Ladakh
+Pilgrimage sites in Ladakh
+Hindu temples in Puducherry
+Jain temples in Puducherry
+Churches in Puducherry
+Mosques in Puducherry
+Gurdwaras in Puducherry
+Buddhist temples in Puducherry
+Pilgrimage sites in Puducherry
+Hindu temples in Chandigarh
+Jain temples in Chandigarh
+Churches in Chandigarh
+Mosques in Chandigarh
+Gurdwaras in Chandigarh
+Buddhist temples in Chandigarh
+Pilgrimage sites in Chandigarh
+Hindu temples in Andaman and Nicobar Islands
+Jain temples in Andaman and Nicobar Islands
+Churches in Andaman and Nicobar Islands
+Mosques in Andaman and Nicobar Islands
+Gurdwaras in Andaman and Nicobar Islands
+Buddhist temples in Andaman and Nicobar Islands
+Pilgrimage sites in Andaman and Nicobar Islands

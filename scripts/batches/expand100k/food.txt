@@ -1,0 +1,69 @@
+# food: 2 templates x 34 states/UTs
+Andhra Pradesh cuisine
+Cuisine of Andhra Pradesh
+Arunachal Pradesh cuisine
+Cuisine of Arunachal Pradesh
+Assam cuisine
+Cuisine of Assam
+Bihar cuisine
+Cuisine of Bihar
+Chhattisgarh cuisine
+Cuisine of Chhattisgarh
+Goa cuisine
+Cuisine of Goa
+Gujarat cuisine
+Cuisine of Gujarat
+Haryana cuisine
+Cuisine of Haryana
+Himachal Pradesh cuisine
+Cuisine of Himachal Pradesh
+Jharkhand cuisine
+Cuisine of Jharkhand
+Karnataka cuisine
+Cuisine of Karnataka
+Kerala cuisine
+Cuisine of Kerala
+Madhya Pradesh cuisine
+Cuisine of Madhya Pradesh
+Maharashtra cuisine
+Cuisine of Maharashtra
+Manipur cuisine
+Cuisine of Manipur
+Meghalaya cuisine
+Cuisine of Meghalaya
+Mizoram cuisine
+Cuisine of Mizoram
+Nagaland cuisine
+Cuisine of Nagaland
+Odisha cuisine
+Cuisine of Odisha
+Punjab cuisine
+Cuisine of Punjab
+Rajasthan cuisine
+Cuisine of Rajasthan
+Sikkim cuisine
+Cuisine of Sikkim
+Tamil Nadu cuisine
+Cuisine of Tamil Nadu
+Telangana cuisine
+Cuisine of Telangana
+Tripura cuisine
+Cuisine of Tripura
+Uttar Pradesh cuisine
+Cuisine of Uttar Pradesh
+Uttarakhand cuisine
+Cuisine of Uttarakhand
+West Bengal cuisine
+Cuisine of West Bengal
+Delhi cuisine
+Cuisine of Delhi
+Jammu and Kashmir cuisine
+Cuisine of Jammu and Kashmir
+Ladakh cuisine
+Cuisine of Ladakh
+Puducherry cuisine
+Cuisine of Puducherry
+Chandigarh cuisine
+Cuisine of Chandigarh
+Andaman and Nicobar Islands cuisine
+Cuisine of Andaman and Nicobar Islands

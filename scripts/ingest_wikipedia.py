@@ -125,13 +125,26 @@ def ingest_title(endpoint: str, site: str, title: str) -> None:
         print(f"[wiki] skipped - {res.get('reason')} {res.get('detail') or res.get('error') or ''}")
 
 
+def _read_list_file(path: str) -> list[str]:
+    """One category/query per line; blank lines and #-comments ignored."""
+    out: list[str] = []
+    with open(path, encoding="utf-8") as fh:
+        for line in fh:
+            line = line.strip()
+            if line and not line.startswith("#"):
+                out.append(line)
+    return out
+
+
 def main() -> int:
     ap = argparse.ArgumentParser()
     ap.add_argument("titles", nargs="*", help="article titles to ingest")
     ap.add_argument("--category", help="ingest all pages in this category")
     ap.add_argument("--search", help="ingest top articles matching this query")
+    ap.add_argument("--category-file", help="file of categories (one per line) to ingest in bulk")
+    ap.add_argument("--search-file", help="file of search queries (one per line) to ingest in bulk")
     ap.add_argument("--site", choices=list(SITES), default="wikipedia")
-    ap.add_argument("--limit", type=int, default=40, help="cap for --category/--search")
+    ap.add_argument("--limit", type=int, default=40, help="per-category/search cap on titles")
     args = ap.parse_args()
 
     endpoint = SITES[args.site]
@@ -140,8 +153,24 @@ def main() -> int:
         titles += category_titles(endpoint, args.category, args.limit)
     if args.search:
         titles += search_titles(endpoint, args.search, args.limit)
+    if args.category_file:
+        for cat in _read_list_file(args.category_file):
+            try:
+                got = category_titles(endpoint, cat, args.limit)
+                print(f"[wiki] category \"{cat}\" -> {len(got)} titles")
+                titles += got
+            except Exception as e:  # noqa: BLE001
+                print(f"[wiki] category FAIL \"{cat}\": {e}")
+    if args.search_file:
+        for q in _read_list_file(args.search_file):
+            try:
+                got = search_titles(endpoint, q, args.limit)
+                print(f"[wiki] search \"{q}\" -> {len(got)} titles")
+                titles += got
+            except Exception as e:  # noqa: BLE001
+                print(f"[wiki] search FAIL \"{q}\": {e}")
     if not titles:
-        ap.error("give article titles, --category, or --search")
+        ap.error("give article titles, --category, --search, --category-file, or --search-file")
 
     # de-dupe, preserve order
     seen, ordered = set(), []
