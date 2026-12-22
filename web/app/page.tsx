@@ -7,6 +7,7 @@ import { Reveal } from "./_components/reveal";
 import { Blobs } from "./_components/blobs";
 import { EntityCard } from "./_components/EntityCard";
 import SearchBox from "./_components/SearchBox";
+import IndiaMap from "./_components/IndiaMap";
 import { getStats, listCities, listPlaces, type City, type Place } from "@/lib/khoj";
 import { THEMES, pretty } from "@/lib/display";
 
@@ -116,6 +117,31 @@ export default async function Home() {
             The API is waking up — refresh in a moment.
           </p>
         )}
+      </section>
+
+      {/* ---------------- The graph, mapped ---------------- */}
+      <section id="map" className="border-y border-line bg-paper-soft/40">
+        <div className="mx-auto max-w-6xl px-6 py-16">
+          <Reveal>
+            <div className="flex items-end justify-between gap-4">
+              <div>
+                <h2 className="font-display text-3xl font-semibold text-ink">The graph, mapped</h2>
+                <p className="mt-1 max-w-xl text-ink-soft">
+                  Every geolocated place across India — each dot a real, source-backed entity. Filter by kind or show
+                  only the well-corroborated.
+                </p>
+              </div>
+              <Link href="/map" className="shrink-0 text-sm font-medium text-vermilion hover:underline">
+                Open full map →
+              </Link>
+            </div>
+          </Reveal>
+          <Reveal>
+            <div className="mt-6">
+              <IndiaMap />
+            </div>
+          </Reveal>
+        </div>
       </section>
 
       {/* ---------------- Explore by culture ---------------- */}

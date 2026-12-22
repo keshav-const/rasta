@@ -65,6 +65,9 @@ export function SiteHeader({ onHero = false }: { onHero?: boolean }) {
               <Link href="/explore" className={`hidden rounded-full px-3 py-1.5 transition sm:block ${linkHover}`}>
                 Explore
               </Link>
+              <Link href="/map" className={`hidden rounded-full px-3 py-1.5 transition sm:block ${linkHover}`}>
+                Map
+              </Link>
               <Link href="/#cities" className={`hidden rounded-full px-3 py-1.5 transition sm:block ${linkHover}`}>
                 Destinations
               </Link>

@@ -33,6 +33,20 @@ export const PLATFORM: Record<string, { label: string; glyph: string }> = {
 };
 export const platformMeta = (p: string) => PLATFORM[p] ?? { label: pretty(p), glyph: "•" };
 
+// Category groups surfaced as filter chips on the India map. Each maps to a set of
+// poi_category substrings (matched case-insensitively) so related categories collapse into
+// one human filter (e.g. "Food & drink" = restaurant/street_food/cafe/sweet_shop/…). An
+// empty `cats` means "everything". Client-side only — the map filters loaded points in-browser.
+export const MAP_FILTERS: { key: string; label: string; cats: string[] }[] = [
+  { key: "all", label: "Everything", cats: [] },
+  { key: "heritage", label: "Heritage & monuments", cats: ["monument", "museum", "attraction", "fort", "palace", "archae", "heritage", "memorial", "tomb", "stepwell"] },
+  { key: "worship", label: "Temples & worship", cats: ["temple", "mosque", "church", "gurdwara", "shrine", "pilgrim", "math", "dargah"] },
+  { key: "food", label: "Food & drink", cats: ["restaurant", "street_food", "cafe", "sweet_shop", "bakery", "bar", "dhaba", "food"] },
+  { key: "nature", label: "Nature & outdoors", cats: ["beach", "park", "viewpoint", "waterfall", "lake", "national", "wildlife", "sanctuary", "hill", "garden", "trek", "river", "cave", "dam"] },
+  { key: "markets", label: "Markets & shopping", cats: ["market", "mall", "shop", "bazaar", "emporium"] },
+  { key: "stay", label: "Stays", cats: ["hotel", "resort", "homestay", "guest"] },
+];
+
 // The cultural "themes" surfaced in browse UIs (type= filters on the API).
 export const THEMES: { key: string; label: string }[] = [
   { key: "cultural", label: "Arts & culture" },
