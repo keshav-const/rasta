@@ -179,7 +179,11 @@ searches *inside* the anchor (Nominatim/LocationIQ `viewbox+bounded`, Photon `bb
 `circle`) and rejects hits beyond the radius. The audit resets coordinates outside their
 destination's radius — but only where most of that destination's entities agree with the anchor
 (contested anchors are reported, never acted on) — backing up every reset and recording
-`attributes.geo_rejected`.
+`attributes.geo_rejected`. Applied on the live graph: 1,257 of 1,380 destinations anchored;
+of 8,867 judged coordinates 1,603 (18%) were outside their destination and reset for an anchored
+re-geocode; 525 destinations (874 entities) had contested anchors and were left alone. A minority
+anchor is still trusted when the outside points are scatter rather than a rival place (inside ≥ 5
+and ≥ 2× the densest 50 km cluster outside) — that is what rescued Bir (15 inside, 22 scattered).
 
 ---
 

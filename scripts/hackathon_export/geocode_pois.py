@@ -16,6 +16,13 @@ Work is distributed across providers; misses from round 1 are retried on a DIFFE
 provider in round 2; whatever still fails is marked (attributes.geo_tried) so it's
 never retried on later runs. Results sanity-checked against the India bounding box.
 
+Destination anchoring (scripts/geocode_destinations.py): when the entity's destination has an
+anchor (lat/lng + radius in stats.geo), every provider is asked to search INSIDE that area
+(Nominatim/LocationIQ viewbox+bounded, Photon bbox, Geoapify circle) and any hit farther than
+the radius is rejected. Without it the first India-wide hit for an ambiguous name won —
+Kutch's Wild Ass Sanctuary was placed in Karnataka. All HTTP goes through pipeline.http (one
+budget per provider host, shared across processes, backoff on 429).
+
 Usage:
   python scripts/hackathon_export/geocode_pois.py                 # new places only
   python scripts/hackathon_export/geocode_pois.py --retry-failed  # also re-try
@@ -26,21 +33,18 @@ Usage:
 from __future__ import annotations
 
 import argparse
-import json as _json
+import math
 import re
 import socket
 import sys
 import threading
 import time
-import urllib.parse
-import urllib.request
 
 socket.setdefaulttimeout(10)  # fast-fail on a stalled read
 
 sys.path.insert(0, "/Users/admin/Downloads/ts")
-from pipeline import config, db  # noqa: E402
+from pipeline import config, db, http  # noqa: E402
 
-UA = {"User-Agent": "RastaGeocoder/1.0 (github.com/keshav-const/rasta)"}
 IN_BBOX = (6.0, 68.0, 37.6, 97.5)  # lat_min, lon_min, lat_max, lon_max
 
 
@@ -55,52 +59,79 @@ def _clean(name: str) -> str:
     return n.strip(" -–—") or name
 
 
-def _get(url: str) -> dict | list | None:
+def km(lat1, lon1, lat2, lon2) -> float:
+    r = math.radians
+    h = math.sin(r(lat2 - lat1) / 2) ** 2 + math.cos(r(lat1)) * math.cos(r(lat2)) * math.sin(r(lon2 - lon1) / 2) ** 2
+    return 2 * 6371 * math.asin(min(1.0, math.sqrt(h)))
+
+
+def _box(anchor) -> tuple[float, float, float, float]:
+    """(min_lon, min_lat, max_lon, max_lat) around an anchor (lat, lng, radius_km)."""
+    lat, lng, r = anchor
+    dlat = r / 111.0
+    dlon = r / (111.0 * max(0.2, math.cos(math.radians(lat))))
+    return lng - dlon, lat - dlat, lng + dlon, lat + dlat
+
+
+def _get(url: str, params: dict):
     try:
-        with urllib.request.urlopen(urllib.request.Request(url, headers=UA), timeout=10) as r:
-            return _json.load(r)
-    except Exception:
+        return http.get_json(url, params=params, timeout=12, log_prefix="[geocode]")
+    except Exception:  # noqa: BLE001 — a provider miss is just a miss
         return None
 
 
-# --- providers: each takes a query string, returns (lat, lon) in India or None ---
-def _photon(q: str, key: str = "") -> tuple[float, float] | None:
-    d = _get("https://photon.komoot.io/api/?" + urllib.parse.urlencode({"q": q, "limit": 1, "lang": "en"}))
-    feats = (d or {}).get("features") if isinstance(d, dict) else None
+def _ok(lat: float, lon: float, anchor) -> bool:
+    if not _in_india(lat, lon):
+        return False
+    return anchor is None or km(anchor[0], anchor[1], lat, lon) <= anchor[2]
+
+
+# --- providers: each takes (query, key, anchor) and returns (lat, lon) inside the anchor area ---
+def _photon(q: str, key: str = "", anchor=None) -> tuple[float, float] | None:
+    params = {"q": q, "limit": 1, "lang": "en"}
+    if anchor:
+        params["bbox"] = ",".join(f"{v:.4f}" for v in _box(anchor))
+    d = _get("https://photon.komoot.io/api/", params)
+    feats = d.get("features") if isinstance(d, dict) else None
     if feats:
         lon, lat = feats[0]["geometry"]["coordinates"]
-        if _in_india(lat, lon):
+        if _ok(lat, lon, anchor):
             return float(lat), float(lon)
     return None
 
 
-def _nominatim(q: str, key: str = "") -> tuple[float, float] | None:
-    d = _get("https://nominatim.openstreetmap.org/search?" +
-             urllib.parse.urlencode({"q": q, "format": "json", "limit": 1, "countrycodes": "in"}))
+def _nominatim_like(base: str, q: str, key: str, anchor) -> tuple[float, float] | None:
+    params = {"q": q, "format": "json", "limit": 1, "countrycodes": "in"}
+    if key:
+        params["key"] = key
+    if anchor:
+        x0, y0, x1, y1 = _box(anchor)
+        params.update(viewbox=f"{x0:.4f},{y1:.4f},{x1:.4f},{y0:.4f}", bounded=1)
+    d = _get(base, params)
     if isinstance(d, list) and d:
         lat, lon = float(d[0]["lat"]), float(d[0]["lon"])
-        if _in_india(lat, lon):
+        if _ok(lat, lon, anchor):
             return lat, lon
     return None
 
 
-def _locationiq(q: str, key: str) -> tuple[float, float] | None:
-    d = _get("https://us1.locationiq.com/v1/search?" +
-             urllib.parse.urlencode({"key": key, "q": q, "format": "json", "limit": 1, "countrycodes": "in"}))
-    if isinstance(d, list) and d:
-        lat, lon = float(d[0]["lat"]), float(d[0]["lon"])
-        if _in_india(lat, lon):
-            return lat, lon
-    return None
+def _nominatim(q: str, key: str = "", anchor=None):
+    return _nominatim_like("https://nominatim.openstreetmap.org/search", q, "", anchor)
 
 
-def _geoapify(q: str, key: str) -> tuple[float, float] | None:
-    d = _get("https://api.geoapify.com/v1/geocode/search?" +
-             urllib.parse.urlencode({"text": q, "apiKey": key, "limit": 1, "filter": "countrycode:in"}))
-    feats = (d or {}).get("features") if isinstance(d, dict) else None
+def _locationiq(q: str, key: str, anchor=None):
+    return _nominatim_like("https://us1.locationiq.com/v1/search", q, key, anchor)
+
+
+def _geoapify(q: str, key: str, anchor=None) -> tuple[float, float] | None:
+    params = {"text": q, "apiKey": key, "limit": 1, "filter": "countrycode:in"}
+    if anchor:
+        params["filter"] = f"circle:{anchor[1]:.4f},{anchor[0]:.4f},{int(anchor[2] * 1000)}"
+    d = _get("https://api.geoapify.com/v1/geocode/search", params)
+    feats = d.get("features") if isinstance(d, dict) else None
     if feats:
         lon, lat = feats[0]["geometry"]["coordinates"]
-        if _in_india(lat, lon):
+        if _ok(lat, lon, anchor):
             return float(lat), float(lon)
     return None
 
@@ -109,14 +140,15 @@ class Provider:
     def __init__(self, name, fn, interval, key=""):
         self.name, self.fn, self.interval, self.key = name, fn, interval, key
 
-    def locate(self, name: str, city: str) -> tuple[float, float] | None:
+    def locate(self, name: str, city: str, anchor=None) -> tuple[float, float] | None:
         clean = _clean(name)
         queries = [f"{name}, {city}, India"]
         if clean.lower() != name.lower():
             queries.append(f"{clean}, {city}, India")
+        if anchor:  # inside a bounded box the bare name is safe — and finds more
+            queries.append(clean)
         for q in queries:
-            hit = self.fn(q, self.key)
-            time.sleep(self.interval)  # stay under this provider's own limit
+            hit = self.fn(q, self.key, anchor)  # pacing: pipeline.http's shared per-host budget
             if hit:
                 return hit
         return None
@@ -158,7 +190,7 @@ def run_round(providers: list[Provider], pois: list[dict]) -> list[dict]:
 
     def worker(prov: Provider, slice_: list[dict]):
         for poi in slice_:
-            hit = prov.locate(poi["name"], poi["city"])
+            hit = prov.locate(poi["name"], poi["city_name"] or poi["city"], poi["anchor"])
             if hit:
                 _write_hit(poi["id"], hit[0], hit[1])
             else:
@@ -185,13 +217,17 @@ def main() -> int:
     where_tried = "" if args.retry_failed else "and (p.attributes ->> 'geo_tried') is null"
     with db.connect() as c:
         pois = [dict(r) for r in c.execute(
-            f"""select p.id, p.name, d.slug as city
+            f"""select p.id, p.name, d.slug as city, d.name as city_name, d.lat as d_lat, d.lng as d_lng,
+                       (d.stats -> 'geo' ->> 'radius_km')::float as d_radius
                 from points_of_interest p join destinations d on d.id = p.destination_id
                 where p.is_active = true and p.lat is null
                   and p.entity_type in ('poi', 'activity') {where_tried}
                 order by p.recommendation_score desc nulls last"""
         ).fetchall()]
-    print(f"[geocode] {len(pois)} POIs need coordinates")
+    for p in pois:
+        p["anchor"] = (p["d_lat"], p["d_lng"], p["d_radius"]) if p["d_lat"] is not None and p["d_radius"] else None
+    print(f"[geocode] {len(pois)} POIs need coordinates "
+          f"({sum(1 for p in pois if p['anchor'])} with a destination anchor)")
     if not pois:
         return 0
 
