@@ -162,9 +162,17 @@ export default async function PoiPage({
       <SiteHeader />
       <main className="mx-auto max-w-4xl px-6 pb-20 pt-28">
         <Reveal>
-          <Link href={`/city/${p.city}`} className="text-sm text-ink-soft transition hover:text-ink">
-            ← {pretty(p.city)}
-          </Link>
+          <div className="flex items-center justify-between gap-4">
+            <Link href={`/city/${p.city}`} className="text-sm text-ink-soft transition hover:text-ink">
+              ← {pretty(p.city)}
+            </Link>
+            <Link
+              href={`/compare?e=${encodeURIComponent(`${p.slug}@${p.city}`)}`}
+              className="rounded-full border border-line px-3 py-1 text-xs font-medium text-ink-soft transition hover:border-ink hover:text-ink"
+            >
+              Compare ⇄
+            </Link>
+          </div>
           <div className="mt-3 flex flex-wrap items-center gap-2">
             <span className="rounded border border-line px-2 py-0.5 text-[11px] font-medium uppercase tracking-wide text-ink-soft">
               {typeLabel(p.entity_type, p.category)}

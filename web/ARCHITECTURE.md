@@ -111,6 +111,7 @@ Routes:
 | `/search?q=` | typo-tolerant search (`/v1/places?q=`) |
 | `/poi/[slug]` | one entity (`/v1/places/{slug}`): trust strip, a **keyless Leaflet/OSM map** from the geocoded `lat/lng`, and **"the receipts"** — every source, all platforms |
 | `/map` (+ homepage "Atlas") | India-wide density map of every geocoded entity — **from a snapshot**, see §1b |
+| `/compare?e=slug@city` | up to 3 entities side by side, **live** from `/v1/places/{slug}`: corroboration, sources, source mix, freshness, distance, quoted claims, and **shared sources** (documents citing 2+ of them). Entry point: "Compare ⇄" on every POI page |
 | `/provenance` | corroboration charts (sources/entity, platforms/entity, share by kind, source mix) — **from a snapshot**, see §1b |
 
 Two things this milestone fixed vs. the old NCR build: it now reads from the **API** (was direct
@@ -170,6 +171,15 @@ no tiles. Two metrics behind one toggle: entity count and share with 2+ sources 
 vermilion ramp in 5 classes built in OKLCH and validated as an ordinal ramp on `paper-card`
 (light end 2.05:1). Hover/focus tooltip, click/Enter selects a state (top destinations →
 `/city/{slug}`), plus an all-states table view. Shapes are labelled as simplified and indicative.
+
+**Compare** (`app/compare/page.tsx`, pure logic in `lib/compare.ts` + tests). Slugs are unique
+only per destination, so refs are `slug@city` in repeated `?e=` params (parsed defensively:
+invalid/duplicate refs dropped, max 3). Server-rendered with no client JS — add via a GET search
+form, remove via links — so every comparison is a shareable URL. Shared sources match on
+normalised URL (distinct pages can share a generic site title, so a short URL hint is shown);
+scraped titles are entity-decoded. A semantic `<table>` (`th scope=row/col`), fixed layout with
+sticky row labels that the entity columns scroll under on narrow screens. Claims shown are what
+the API returns to the site's key — keyless that's the public teaser (top source's claims).
 
 **Museum / gallery direction.** Light paper hero with a framed, captioned exhibit plate
 (`HeroPlate.tsx`, cross-fades, holds still under reduced motion), small-caps section eyebrows
@@ -332,6 +342,7 @@ web/
     usage.ts        # pure: aggregate api_usage rows → per-key totals + 14-day sparkline
     khoj.ts         # consumer-site API client (dogfoods the Go API): getStats/listCities/listPlaces/getPlace/searchPlaces
     display.ts      # shared UI labels: type labels, platform badges, culture themes
+    compare.ts      # pure: slug@city refs, haversine, shared sources, title/url helpers
   app/                                # the consumer site (M5) — dogfoods the API
     page.tsx                          # home: stats + most-corroborated + themes + destinations + search
     city/[slug]/page.tsx              # a destination's entities, filterable by type
@@ -340,6 +351,7 @@ web/
     poi/[slug]/page.tsx               # one entity: trust + Leaflet map + multi-platform receipts
     map/page.tsx                      # full-page India map
     provenance/page.tsx               # corroboration charts from data/provenance.json
+    compare/page.tsx                  # side-by-side entities (live API) + shared sources
     _components/EntityCard.tsx        # shared browse card → /poi/{slug}
     _components/PoiMap.tsx            # client: keyless Leaflet + OSM tiles from lat/lng
     _components/IndiaMap.tsx          # client: India-wide density map from public/data/poi-points.json
