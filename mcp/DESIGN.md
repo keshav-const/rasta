@@ -1,8 +1,11 @@
 # Khoj MCP Server — Engineering Design
 
-> Status: **design / pre-implementation**. This document is the architectural plan for an
-> MCP (Model Context Protocol) server that exposes the Khoj cultural-data graph to AI agents.
-> It is the contract we build against; code follows once the decisions here are signed off.
+> Status: **design approved — ready to implement**. This document is the architectural plan for
+> an MCP (Model Context Protocol) server that exposes the Khoj cultural-data graph to AI agents.
+>
+> **Decisions locked (2026-12-22):** v1 is **stdio only** (publish to npm; hosted HTTP deferred to
+> a later phase) · **all 6 core tools** in the first build · package lives at **`mcp/` in this
+> (ts) monorepo**. These confirm D1–D6 and §4 below.
 
 ---
 
