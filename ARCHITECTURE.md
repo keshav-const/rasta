@@ -275,6 +275,18 @@ entities, 0 rejected by the grounding gate, 73/73 evidence quotes found verbatim
 subagent tokens (~6k per article) — vs ≈$0.001 per article on gpt-4o-mini (45-article run: 163k
 prompt + 43k completion tokens ≈ $0.05).
 
+**Calibration, and approving confidence-only holds** (`scripts/approve_review.py`). The resolver
+auto-creates an entity at extraction confidence ≥ 0.70. The two extractors calibrate differently
+on the same kind of article: gpt-4o-mini put 3% of 6,238 Wikipedia entities below 0.70, Claude
+subagents (following the prompt's "named but thin = 0.5–0.69" literally) put 65% of 518 there —
+so 312 real, grounded temples were held. `approve_review.py` approves only holds whose sole
+reason was low confidence, from the chosen extractor, still grounded in the source text and ≥ 0.5;
+they go through the normal matcher (no duplicates) and keep their original confidence. Applied:
+308 created, 2 re-held as ambiguous fuzzy matches. Subagents now get a calibration rubric in
+`AGENT.md` (0.9 subject / 0.8 described / 0.72 named in passing) matching the API extractor.
+Measured cost of the 120-article Claude batch: ≈734k subagent tokens, about 15% of one Claude
+Code session window (11% → 26%) — vs ≈$0.13 on gpt-4o-mini.
+
 **Provider pinning.** Wave workers are pinned to OpenAI gpt-4o-mini with the fallback provider
 blanked: importing `pipeline.*` loads the repo `.env` (Gemini primary, Groq fallback at 8k
 tokens/min), and an unpinned run silently lost 45 of 78 extractions to their 429s. Only one

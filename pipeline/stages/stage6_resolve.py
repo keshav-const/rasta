@@ -154,9 +154,13 @@ def _ensure_destination(conn: psycopg.Connection, raw: str) -> str | None:
 
 
 def resolve_entity(
-    conn: psycopg.Connection, source_id: str, entity: dict[str, Any], source_meta: dict[str, Any]
+    conn: psycopg.Connection, source_id: str, entity: dict[str, Any], source_meta: dict[str, Any],
+    new_min_conf: float = NEW_MIN_CONF,
 ) -> str:
-    """Resolve a single extracted entity. Returns the outcome label."""
+    """Resolve a single extracted entity. Returns the outcome label.
+
+    new_min_conf: the extraction confidence needed to auto-create a new entity. Only
+    scripts/approve_review.py lowers it, for reviewed, grounded entities."""
     entity_type = str(entity.get("entity_type") or "poi").lower()
     if entity_type not in _RESOLVABLE_TYPES:
         _queue_review(conn, source_id=source_id, entity=entity, suggested_id=None,
@@ -232,7 +236,7 @@ def resolve_entity(
     # --- no match: create new (if confident) or queue ---
     if match_id is None:
         ext_conf = float(entity.get("extraction_confidence") or 0.0)
-        if ext_conf < NEW_MIN_CONF:
+        if ext_conf < new_min_conf:
             _queue_review(conn, source_id=source_id, entity=entity, suggested_id=None,
                           confidence=ext_conf, reason=f"low_confidence_new:{ext_conf}")
             return "review:lowconf"
