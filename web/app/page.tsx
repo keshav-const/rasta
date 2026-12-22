@@ -1,10 +1,9 @@
 import Link from "next/link";
-import HeroBackdrop from "./_components/HeroBackdrop";
+import HeroPlate from "./_components/HeroPlate";
 import { SiteHeader } from "./_components/site-header";
 import { SiteFooter } from "./_components/SiteFooter";
 import { PageTexture } from "./_components/PageTexture";
 import { Reveal } from "./_components/reveal";
-import { Blobs } from "./_components/blobs";
 import { EntityCard } from "./_components/EntityCard";
 import SearchBox from "./_components/SearchBox";
 import IndiaMap from "./_components/IndiaMap";
@@ -28,77 +27,79 @@ export default async function Home() {
   return (
     <div>
       <PageTexture />
-      {/* ---------------- Hero ---------------- */}
-      <section className="relative min-h-[88vh] overflow-hidden bg-ink text-paper">
-        {/* rotating, brighter backdrop */}
-        <HeroBackdrop />
-        {/* Left-weighted scrim: keeps the text legible on the left while the photo stays
-            bright on the right (the old full-screen dark overlay made everything murky). */}
-        <div className="absolute inset-0 bg-gradient-to-r from-ink/85 via-ink/45 to-transparent" />
-        <div className="absolute inset-0 bg-gradient-to-t from-ink/55 via-transparent to-transparent" />
-        <div className="grain absolute inset-0 opacity-25" />
-        <div className="opacity-50">
-          <Blobs />
-        </div>
-        <SiteHeader onHero />
-
-        <div className="relative z-10 mx-auto flex min-h-[88vh] max-w-6xl flex-col justify-center px-6 pb-16 pt-32">
-          <Reveal>
-            <div className="mb-6 inline-flex items-center gap-2 rounded-full bg-paper/12 px-3.5 py-1.5 font-mono text-[11px] uppercase tracking-[0.25em] text-paper ring-1 ring-paper/25">
-              <span className="h-1.5 w-1.5 animate-pulse rounded-full bg-vermilion" />
-              A source-attributed cultural graph · India
-            </div>
-          </Reveal>
-          <Reveal>
-            <h1 className="max-w-3xl font-display text-4xl font-semibold leading-[1.07] sm:text-5xl lg:text-[3.4rem]">
-              India’s places & living culture — every claim with receipts.
-            </h1>
-          </Reveal>
-          <Reveal>
-            <p className="mt-5 max-w-2xl text-lg text-paper/80">
-              {stats ? nf.format(stats.places) : "8,000+"} places and traditions — festivals, dance,
-              crafts, cuisines and folk sports — each citing the independent sources behind it. No SEO
-              slop, no fake reviews.
-            </p>
-          </Reveal>
-
-          {/* search */}
-          <Reveal>
-            <SearchBox
-              placeholder="Search a place, dish, festival or craft…"
-              formClassName="mt-7 flex max-w-xl gap-2"
-              inputClassName="flex-1 rounded-xl border border-paper/20 bg-paper/10 px-4 py-3 text-paper placeholder:text-paper/50 backdrop-blur focus:border-paper/60 focus:outline-none"
-              buttonClassName="shrink-0 rounded-xl bg-vermilion px-5 py-3 font-medium text-paper transition hover:opacity-90"
-            />
-          </Reveal>
-
-          {/* stats */}
-          {stats && (
+      {/* ---------------- Hero (museum/gallery) ---------------- */}
+      <section className="relative overflow-hidden bg-paper">
+        <SiteHeader />
+        <div className="mx-auto grid max-w-6xl grid-cols-1 items-center gap-12 px-6 pb-16 pt-36 lg:grid-cols-[1.08fr_0.92fr] lg:gap-16 lg:pb-24 lg:pt-40">
+          {/* left: editorial column */}
+          <div>
             <Reveal>
-              <div className="mt-10 grid max-w-2xl grid-cols-2 gap-6 border-t border-paper/15 pt-6 sm:grid-cols-4">
-                {[
-                  ["Places & traditions", stats.places],
-                  ["Destinations", stats.cities],
-                  ["Sources", stats.sources],
-                  ["Sourced claims", stats.claims],
-                ].map(([label, v]) => (
-                  <div key={label as string}>
-                    <div className="font-display text-2xl font-semibold sm:text-3xl">{nf.format(v as number)}</div>
-                    <div className="text-[11px] uppercase tracking-[0.16em] text-paper/60">{label as string}</div>
-                  </div>
-                ))}
+              <div className="eyebrow flex items-center gap-2.5">
+                <span className="h-1.5 w-1.5 animate-pulse rounded-full bg-vermilion" />
+                A source-attributed cultural graph · India
               </div>
             </Reveal>
-          )}
+            <Reveal>
+              <h1 className="mt-6 font-display text-5xl font-semibold leading-[1.02] text-ink sm:text-6xl lg:text-[4.1rem]">
+                India’s places &amp; living culture, with{" "}
+                <span className="serif-accent italic font-normal text-vermilion">receipts</span>.
+              </h1>
+            </Reveal>
+            <Reveal>
+              <p className="mt-6 max-w-xl text-lg leading-relaxed text-ink-soft">
+                {stats ? nf.format(stats.places) : "12,000+"} places and traditions — festivals, dance,
+                crafts, cuisines and folk sports — each citing the independent sources behind it. No SEO
+                slop, no fake reviews.
+              </p>
+            </Reveal>
+
+            <Reveal>
+              <SearchBox
+                placeholder="Search a place, dish, festival or craft…"
+                formClassName="mt-8 flex max-w-xl gap-2"
+                inputClassName="flex-1 rounded-xl border border-line bg-paper-card px-4 py-3 text-ink placeholder:text-ink-mute focus:border-ink/40 focus:outline-none"
+                buttonClassName="shrink-0 rounded-xl bg-vermilion px-5 py-3 font-medium text-paper transition hover:opacity-90"
+              />
+            </Reveal>
+
+            {/* catalogue stat row */}
+            {stats && (
+              <Reveal>
+                <dl className="mt-10 grid max-w-xl grid-cols-2 gap-x-6 gap-y-5 border-t border-line pt-6 sm:grid-cols-4">
+                  {[
+                    ["Entities", stats.places],
+                    ["Destinations", stats.cities],
+                    ["Sources", stats.sources],
+                    ["Claims", stats.claims],
+                  ].map(([label, v]) => (
+                    <div key={label as string}>
+                      <dd className="font-display text-2xl font-semibold text-ink sm:text-[1.75rem]">
+                        {nf.format(v as number)}
+                      </dd>
+                      <dt className="eyebrow mt-0.5">{label as string}</dt>
+                    </div>
+                  ))}
+                </dl>
+              </Reveal>
+            )}
+          </div>
+
+          {/* right: framed exhibit plate */}
+          <Reveal>
+            <div className="mx-auto w-full max-w-sm lg:max-w-none">
+              <HeroPlate />
+            </div>
+          </Reveal>
         </div>
       </section>
 
       {/* ---------------- Most corroborated ---------------- */}
-      <section id="places" className="mx-auto max-w-6xl px-6 py-16">
+      <section id="places" className="mx-auto max-w-6xl px-6 py-20 lg:py-24">
         <Reveal>
-          <div className="flex items-end justify-between gap-4">
+          <div className="flex items-end justify-between gap-4 border-b border-line pb-5">
             <div>
-              <h2 className="font-display text-3xl font-semibold text-ink">Most corroborated</h2>
+              <div className="eyebrow">Catalogue</div>
+              <h2 className="mt-2 font-display text-3xl font-semibold text-ink">Most corroborated</h2>
               <p className="mt-1 text-ink-soft">The best-sourced entities in the graph right now.</p>
             </div>
             <Link href="/explore" className="shrink-0 text-sm font-medium text-vermilion hover:underline">
@@ -123,9 +124,10 @@ export default async function Home() {
       <section id="map" className="border-y border-line bg-paper-soft/40">
         <div className="mx-auto max-w-6xl px-6 py-16">
           <Reveal>
-            <div className="flex items-end justify-between gap-4">
+            <div className="flex items-end justify-between gap-4 border-b border-line pb-5">
               <div>
-                <h2 className="font-display text-3xl font-semibold text-ink">The graph, mapped</h2>
+                <div className="eyebrow">Atlas</div>
+                <h2 className="mt-2 font-display text-3xl font-semibold text-ink">The graph, mapped</h2>
                 <p className="mt-1 max-w-xl text-ink-soft">
                   Every geolocated place across India — each dot a real, source-backed entity. Filter by kind or show
                   only the well-corroborated.
@@ -146,9 +148,10 @@ export default async function Home() {
 
       {/* ---------------- Explore by culture ---------------- */}
       <section id="explore" className="border-y border-line bg-paper-soft/40">
-        <div className="mx-auto max-w-6xl px-6 py-16">
+        <div className="mx-auto max-w-6xl px-6 py-20 lg:py-24">
           <Reveal>
-            <h2 className="font-display text-3xl font-semibold text-ink">Explore by culture</h2>
+            <div className="eyebrow">Living traditions</div>
+            <h2 className="mt-2 font-display text-3xl font-semibold text-ink">Explore by culture</h2>
             <p className="mt-1 text-ink-soft">Not places-only — India’s living traditions are first-class here.</p>
           </Reveal>
           <div className="mt-6 grid gap-3 sm:grid-cols-3 lg:grid-cols-6">
@@ -168,9 +171,10 @@ export default async function Home() {
       </section>
 
       {/* ---------------- Browse destinations ---------------- */}
-      <section id="cities" className="mx-auto max-w-6xl px-6 py-16">
+      <section id="cities" className="mx-auto max-w-6xl px-6 py-20 lg:py-24">
         <Reveal>
-          <h2 className="font-display text-3xl font-semibold text-ink">Browse destinations</h2>
+          <div className="eyebrow">Index</div>
+          <h2 className="mt-2 font-display text-3xl font-semibold text-ink">Browse destinations</h2>
           <p className="mt-1 text-ink-soft">{cities.length}+ cities and regions across India.</p>
         </Reveal>
         <div className="mt-6 grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-4">

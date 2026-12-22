@@ -82,24 +82,40 @@ export default function IndiaMap() {
       const L = await import("leaflet");
       LRef.current = L;
       if (cancelled || !ref.current || mapRef.current) return;
+      // No initial center/zoom: the map is born directly at the fitted India view. (An initial
+      // setView followed by fitBounds loaded a first block of tiles at a different scale that the
+      // browser composited separately, leaving a visible rectangular seam.) Fade animation off
+      // for the same reason.
       const map = L.map(ref.current, {
-        center: [22.5, 80.5],
-        zoom: 5,
         minZoom: 4,
         maxZoom: 16,
+        zoomSnap: 0.25,
         scrollWheelZoom: true,
         attributionControl: true,
-        zoomControl: true,
+        fadeAnimation: false,
+        zoomControl: false, // re-added top-right so it never covers the count badge
       });
+      // Frame all of mainland India + islands, whatever the container size.
+      map.fitBounds(
+        [
+          [6.5, 68.0],
+          [35.7, 97.4],
+        ],
+        { padding: [8, 8], animate: false },
+      );
+      L.control.zoom({ position: "topright" }).addTo(map);
       map.setMaxBounds([
         [2, 64],
         [38, 99],
       ]);
-      L.tileLayer("https://{s}.basemaps.cartocdn.com/light_all/{z}/{x}/{y}{r}.png", {
-        subdomains: "abcd",
-        maxZoom: 19,
-        attribution:
-          '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> &copy; <a href="https://carto.com/attributions">CARTO</a>',
+      // Keyless OpenStreetMap tiles, toned down to a warm paper "atlas" via the
+      // `.khoj-atlas-tiles` CSS filter (globals.css) so the vermilion dots carry the colour.
+      // (CARTO basemaps now need an API key; Esri's Light Gray canvas ships a visible
+      // tile-cache seam over South Asia — both rejected after visual checks.)
+      L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png", {
+        maxZoom: 16,
+        className: "khoj-atlas-tiles",
+        attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors',
       }).addTo(map);
       mapRef.current = map;
       if (pointsRef.current) renderLayer();

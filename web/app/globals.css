@@ -88,6 +88,45 @@ button:disabled,
   letter-spacing: -0.02em;
 }
 
+/* ------------------------------------------------------------------ */
+/* Museum / editorial helpers                                          */
+/* ------------------------------------------------------------------ */
+/* Small-caps eyebrow label used above section titles (catalogue feel) */
+.eyebrow {
+  font-size: 11px;
+  font-weight: 500;
+  text-transform: uppercase;
+  letter-spacing: 0.22em;
+  color: var(--color-ink-mute);
+}
+/* A refined serif accent for pull-words and captions (pairs with the sans) */
+.serif-accent {
+  font-family: "Georgia", "Times New Roman", serif;
+}
+/* Hairline rule used to frame gallery sections */
+.rule {
+  height: 1px;
+  background: var(--color-line);
+}
+
+/* India map basemap: tone the (colourful) OSM tiles down to a warm, muted paper atlas so
+   the vermilion data dots carry all the colour. Applied via the tile layer's className. */
+.khoj-atlas-tiles {
+  filter: grayscale(1) sepia(0.28) brightness(1.06) contrast(0.86);
+}
+.leaflet-container:has(.khoj-atlas-tiles) {
+  background: var(--color-paper-soft);
+}
+/* Leaflet 1.9 blends tiles with `mix-blend-mode: plus-lighter` (a Chromium tile-gap
+   workaround). Against our paper background + filter it ADDS tile colour to the backdrop
+   unevenly across compositing groups, drawing a visible rectangular seam over India.
+   Normal blending removes the seam (verified by screenshot; no tile gaps reappear).
+   The extra `.leaflet-container` ancestor out-ranks Leaflet's own rule, which has equal
+   specificity and loads after this file. */
+.leaflet-container .khoj-atlas-tiles img.leaflet-tile {
+  mix-blend-mode: normal;
+}
+
 /* Paper grain overlay (subtle, organic — kills the flat "AI" look) */
 .grain::before {
   content: "";
