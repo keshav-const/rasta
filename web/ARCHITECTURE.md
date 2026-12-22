@@ -107,9 +107,11 @@ Routes:
 |---|---|
 | `/` | India-wide home: live `/v1/stats`, "Most corroborated" (`sort=trust&min_sources=2`), culture themes, destination grid (`/v1/cities`), search box |
 | `/city/[slug]` | a destination's entities (`/v1/places?city=`), filterable by type (Places / culture themes) |
-| `/explore?type=` | a culture theme across all India (`/v1/places?type=…&min_sources=2`) |
+| `/explore` | **faceted catalogue** over `/v1/places`: kind, place category, destination, corroboration (`min_sources`), sort, name search — every facet a URL param (see §1b) |
 | `/search?q=` | typo-tolerant search (`/v1/places?q=`) |
 | `/poi/[slug]` | one entity (`/v1/places/{slug}`): trust strip, a **keyless Leaflet/OSM map** from the geocoded `lat/lng`, and **"the receipts"** — every source, all platforms |
+| `/map` (+ homepage "Atlas") | India-wide density map of every geocoded entity — **from a snapshot**, see §1b |
+| `/provenance` | corroboration charts (sources/entity, platforms/entity, share by kind, source mix) — **from a snapshot**, see §1b |
 
 Two things this milestone fixed vs. the old NCR build: it now reads from the **API** (was direct
 Supabase), and the POI page shows **all source platforms**. The old page keyed evidence by
@@ -117,6 +119,49 @@ Supabase), and the POI page shows **all source platforms**. The old page keyed e
 `evidence[].source.{platform,url,creator}` for every type (`_components/PoiMap.tsx` draws the map;
 `_components/EntityCard.tsx` is the shared browse card; `lib/display.ts` holds the shared labels).
 Branding is unified to **Khoj** and the site header links into `/developers`.
+
+---
+
+## 1b. Graph-wide views: snapshots, facets, and the museum look
+
+**Snapshots (the one exception to "every page goes through the API").** Two views need the
+*whole* graph at once: the India map (every geocoded entity) and the provenance charts
+(aggregates over every entity's evidence). The API can't serve either cheaply — `/v1/places`
+hard-caps at 100 rows/page (12k+ points = 120+ requests per view) and `/v1/stats` returns four
+totals. So both are **static JSON snapshots written at consolidation time** by the pipeline:
+
+| snapshot | writer | read by | shape |
+|---|---|---|---|
+| `public/data/poi-points.json` | `scripts/export_map_points.py` | `IndiaMap.tsx` (client `fetch`, lazy) | `{points:[{n,s,c,t,k,la,lo,src,sc}]}` ≈1 MB |
+| `data/provenance.json` | `scripts/export_provenance.py` | `/provenance` (build-time `import`) | breakdowns, a few KB |
+
+Both are regenerated after every expansion wave (`scripts/run_wave.sh`) and show their
+`generated_at`. Per-entity truth still comes live from the API; a snapshot is only ever a
+graph-wide summary. Decision record: `rasta-api/DECISIONS.md` "Graph-wide site views read
+build-time snapshots".
+
+**Faceted Explore.** Facets are plain links and a GET form — no client JS, every view is a
+shareable URL. Changing any facet drops the paging position. Paging mirrors the API exactly
+(verified live): the default sort returns a keyset `meta.next_cursor`; `sort=trust|freshness`
+return **no cursor** and page by `offset`, so Explore switches mode per sort (a full page ⇒
+"Next"). `category` applies only to Places.
+
+**Map** (`_components/IndiaMap.tsx`): Leaflet canvas renderer, one `circleMarker` per point
+(radius ∝ √sources, vermilion when 2+ sources), filter chips from `MAP_FILTERS` in
+`lib/display.ts`, a "2+ sources only" toggle, click → `/poi/{slug}`. Basemap is keyless OSM tiles
+toned to paper with a CSS filter (`.khoj-atlas-tiles`) — CARTO now watermarks keyless requests.
+
+**Provenance charts** (`_components/BarRows.tsx`) follow the dataviz method: *emphasis* form
+(accent = corroborated, gray = single-source) instead of a categorical palette; accent
+`#ea4e1b` validated at 3.53:1 on `paper-card`; the sub-3:1 gray is relieved by printed figures
+on every row + a "View as table" twin; tooltip on hover **and** keyboard focus; bars drop under
+their label on narrow screens. The site is light-only, so there is no dark palette to validate.
+The page states the honest headline — most entities are still single-sourced.
+
+**Museum / gallery direction.** Light paper hero with a framed, captioned exhibit plate
+(`HeroPlate.tsx`, cross-fades, holds still under reduced motion), small-caps section eyebrows
+(`.eyebrow`), a serif-italic accent (`.serif-accent`) used once per headline, hairline rules.
+The dark photo backdrop and gradient blobs were removed from the homepage.
 
 ---
 
@@ -277,12 +322,19 @@ web/
   app/                                # the consumer site (M5) — dogfoods the API
     page.tsx                          # home: stats + most-corroborated + themes + destinations + search
     city/[slug]/page.tsx              # a destination's entities, filterable by type
-    explore/page.tsx                  # a culture theme across all India
+    explore/page.tsx                  # faceted catalogue (kind/category/destination/corroboration/sort/q)
     search/page.tsx                   # typo-tolerant search
     poi/[slug]/page.tsx               # one entity: trust + Leaflet map + multi-platform receipts
+    map/page.tsx                      # full-page India map
+    provenance/page.tsx               # corroboration charts from data/provenance.json
     _components/EntityCard.tsx        # shared browse card → /poi/{slug}
     _components/PoiMap.tsx            # client: keyless Leaflet + OSM tiles from lat/lng
-    _components/site-header.tsx       # Khoj brand, links into /explore /search /developers
+    _components/IndiaMap.tsx          # client: India-wide density map from public/data/poi-points.json
+    _components/BarRows.tsx           # client: accessible bar/meter rows + tooltip + table view
+    _components/HeroPlate.tsx         # client: framed, captioned cross-fading exhibit plate
+    _components/site-header.tsx       # Khoj brand, links into /explore /map /provenance /search /developers
+  data/provenance.json                # snapshot (scripts/export_provenance.py)
+  public/data/poi-points.json         # snapshot (scripts/export_map_points.py)
   app/developers/
     page.tsx                        # landing — live stats + explorer + use-case reel + capability grid + CTAs
     _components/LiveExplorer.tsx    # client: calls the live API, renders trust/freshness/📍mapped, shows curl
@@ -321,3 +373,10 @@ web/
 - **Never select `key_hash` into the client** — the dashboard query lists safe columns only.
 - **The key format is a contract with Go** — changing `lib/apikey.ts` means changing
   `rasta-api/internal/auth` in lockstep, or keys won't validate.
+- **Leaflet 1.9 tiles use `mix-blend-mode: plus-lighter`** — over a filtered/paper background
+  that drew a visible rectangular seam across India. Override needs higher specificity than
+  Leaflet's own rule (`.leaflet-container .khoj-atlas-tiles img.leaflet-tile`), because
+  Leaflet's CSS loads later.
+- **Dev-server CSS HMR can miss `globals.css` edits** — if a new rule isn't applied, check the
+  computed style, then restart `npm run dev` before debugging further.
+- **`trust`/`freshness` sorts return no cursor** — page them by `offset` (§1b).
