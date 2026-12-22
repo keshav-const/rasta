@@ -1,22 +1,22 @@
 {
- "generated_at": "2026-12-22T11:15:32+00:00",
- "entities": 12598,
- "sources": 2302,
- "claims": 14741,
- "corroborated": 1824,
- "cross_platform": 1447,
+ "generated_at": "2026-12-22T11:25:13+00:00",
+ "entities": 12695,
+ "sources": 2349,
+ "claims": 14827,
+ "corroborated": 1830,
+ "cross_platform": 1449,
  "by_sources": [
   {
    "k": "1",
-   "n": 10774
+   "n": 10865
   },
   {
    "k": "2",
-   "n": 1257
+   "n": 1262
   },
   {
    "k": "3",
-   "n": 267
+   "n": 268
   },
   {
    "k": "4",
@@ -34,11 +34,11 @@
  "by_platforms": [
   {
    "k": "1",
-   "n": 11151
+   "n": 11246
   },
   {
    "k": "2",
-   "n": 1124
+   "n": 1126
   },
   {
    "k": "3",
@@ -52,12 +52,12 @@
  "by_kind": [
   {
    "kind": "poi",
-   "n": 9914,
-   "corroborated": 1571
+   "n": 10000,
+   "corroborated": 1577
   },
   {
    "kind": "cultural",
-   "n": 1407,
+   "n": 1414,
    "corroborated": 115
   },
   {
@@ -82,7 +82,7 @@
   },
   {
    "kind": "festival",
-   "n": 115,
+   "n": 119,
    "corroborated": 13
   },
   {
@@ -104,7 +104,7 @@
  "source_platforms": [
   {
    "platform": "wikipedia",
-   "n": 1210
+   "n": 1257
   },
   {
    "platform": "youtube",

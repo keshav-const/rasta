@@ -46,3 +46,11 @@ only picks up new articles. `resolve.py` dedupes entities, so net-new POIs ≤ a
 Extraction is gpt-4o-mini: roughly ~$0.001–0.002 per article. The ingester paces ~0.4s between
 articles and each extraction adds a few seconds of OpenAI latency, so a wave of a few thousand
 articles runs over hours — spread across the week. Watch spend on the OpenAI dashboard.
+
+## Rate limits (learned in wave 1)
+
+The first monuments run used 4 workers with no request spacing and Wikipedia answered
+HTTP 429 to 242 of 272 category listings (only 48 articles ingested, +97 entities).
+`ingest_wikipedia.py` now spaces API calls >=1 s per process, retries 429/503 with
+exponential backoff honouring `Retry-After`, and sends `maxlag=5`. Re-running a wave is
+safe: articles already ingested are skipped, so a re-run only fills what was dropped.

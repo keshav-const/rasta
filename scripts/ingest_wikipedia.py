@@ -29,6 +29,7 @@ import hashlib
 import socket
 import sys
 import time
+import urllib.error
 import urllib.parse
 import urllib.request
 from pathlib import Path
@@ -55,13 +56,45 @@ SITES = {
 MAX_CHARS = 18000  # cap article length to keep extraction chunking sane
 
 
+# Wikimedia throttles bursts (HTTP 429). Wave 1 of the expansion ran 4 workers with no spacing
+# and lost 242/272 category listings to 429s, so every API call now goes through a per-process
+# minimum interval plus retry-with-backoff that honours Retry-After. `maxlag` is Wikimedia's
+# recommended bot etiquette: the server asks us to back off when replicas lag.
+MIN_INTERVAL_S = 1.0
+MAX_RETRIES = 6
+_last_call = 0.0
+
+
 def _api(endpoint: str, params: dict) -> dict:
-    params = {**params, "format": "json"}
+    import json
+
+    global _last_call
+    params = {**params, "format": "json", "maxlag": 5}
     url = f"{endpoint}?{urllib.parse.urlencode(params)}"
-    req = urllib.request.Request(url, headers=UA)
-    with urllib.request.urlopen(req, timeout=30) as r:
-        import json
-        return json.load(r)
+    delay = 2.0
+    for attempt in range(MAX_RETRIES + 1):
+        wait = _last_call + MIN_INTERVAL_S - time.monotonic()
+        if wait > 0:
+            time.sleep(wait)
+        _last_call = time.monotonic()
+        try:
+            req = urllib.request.Request(url, headers=UA)
+            with urllib.request.urlopen(req, timeout=30) as r:
+                data = json.load(r)
+            if data.get("error", {}).get("code") == "maxlag" and attempt < MAX_RETRIES:
+                time.sleep(delay)
+                delay = min(delay * 2, 60)
+                continue
+            return data
+        except urllib.error.HTTPError as e:
+            if e.code not in (429, 503) or attempt == MAX_RETRIES:
+                raise
+            retry_after = e.headers.get("Retry-After") if e.headers else None
+            pause = float(retry_after) if retry_after and retry_after.isdigit() else delay
+            print(f"[wiki] HTTP {e.code}, backing off {pause:.0f}s (attempt {attempt + 1}/{MAX_RETRIES})", flush=True)
+            time.sleep(pause)
+            delay = min(delay * 2, 60)
+    raise RuntimeError("unreachable")
 
 
 def category_titles(endpoint: str, category: str, limit: int) -> list[str]:
