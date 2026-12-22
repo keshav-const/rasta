@@ -1,0 +1,158 @@
+#!/usr/bin/env python3
+"""Extraction by Claude (Claude Code subagents) instead of the OpenAI API — a handoff in 3 steps.
+
+    # 1. fetch + render: same Wikipedia text, same prompt the API extractor gets
+    PYTHONPATH=. python scripts/claude_extract.py prepare --wiki-categories scripts/batches/expand100k/temples.txt \
+        --max-items 150 --out scripts/batches/claude/temples_1
+    # 2. Claude Code subagents read <out>/items/<key>.prompt.txt (+ SYSTEM.txt) and write
+    #    <out>/out/<key>.json — one batch_NN.txt list of keys per subagent
+    # 3. validate + persist through the same checks as the API path, then the normal pipeline
+    PYTHONPATH=. python scripts/claude_extract.py load --out scripts/batches/claude/temples_1
+    PYTHONPATH=. python scripts/resolve.py   # grounding gate drops any entity the text doesn't name
+
+Why: to spend Claude plan capacity instead of API credits. Identical inputs (stage5's _SYSTEM and
+_USER, sanitised text) and identical post-processing (schema.validate_extraction, evidence-quote
+grounding, then the resolver's entity grounding gate). The only difference is recorded on the
+source: extraction_model = CLAUDE_MODEL and extraction_metadata.usage.via = "claude-code", so
+provenance always says which extractor produced a claim. Token usage isn't metered per call on
+this path; prompt/output character counts are recorded instead.
+"""
+from __future__ import annotations
+
+import argparse
+import hashlib
+import json
+import sys
+import urllib.parse
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parent.parent
+sys.path.insert(0, str(ROOT))
+sys.path.insert(0, str(ROOT / "scripts"))
+
+from pipeline import db, schema  # noqa: E402
+from pipeline.stages import stage5_extract as s5  # noqa: E402
+
+CLAUDE_MODEL = "claude-opus-5-5 (claude-code subagent)"
+BATCH = 12
+
+
+def _key(site: str, canon: str) -> tuple[str, str]:
+    url = f"https://en.{site}.org/wiki/{urllib.parse.quote(canon.replace(' ', '_'))}"
+    return url, f"{site}_" + hashlib.sha1(url.encode()).hexdigest()[:12]
+
+
+def prepare(args) -> int:
+    import expand_wave as ew
+    import ingest_wikipedia as w
+
+    out = Path(args.out)
+    (out / "items").mkdir(parents=True, exist_ok=True)
+    (out / "out").mkdir(exist_ok=True)
+    (out / "SYSTEM.txt").write_text(s5._SYSTEM + "\n")
+    ew_args = argparse.Namespace(blog_urls=None, titles=args.titles, wiki_categories=args.wiki_categories,
+                                 wiki_searches=None, site=args.site, limit=args.limit)
+    _, titles = ew.enumerate_items(ew_args, out)
+    endpoint = w.SITES[args.site]
+    keys: list[str] = []
+    for t in titles:
+        if len(keys) >= args.max_items:
+            break
+        try:
+            canon, text = w.fetch_extract(endpoint, t)
+        except Exception as e:  # noqa: BLE001
+            print(f"[prep] FETCH FAIL {t}: {e}", flush=True)
+            continue
+        text = text[: w.MAX_CHARS]
+        if len(text) < 200:
+            continue
+        url, key = _key(args.site, canon)
+        with db.connect() as c:
+            ex = db.find_source_by_video_id(c, key)
+        if ex and ex.get("status") in ("extracted", "resolved"):
+            continue
+        user = s5._USER.format(title=canon, channel=f"{args.site}.org", upload_date="",
+                               content_type="encyclopedia", destinations="", language="en",
+                               video_id=key, transcript=s5._sanitize_transcript(text))
+        (out / "items" / f"{key}.prompt.txt").write_text(user)
+        (out / "items" / f"{key}.meta.json").write_text(json.dumps(
+            {"key": key, "site": args.site, "title": canon, "url": url, "text": text}))
+        keys.append(key)
+        print(f"[prep] {len(keys)}/{args.max_items} {canon[:60]} ({len(text)} chars)", flush=True)
+    for i in range(0, len(keys), BATCH):
+        (out / f"batch_{i // BATCH:02d}.txt").write_text("\n".join(keys[i:i + BATCH]) + "\n")
+    print(f"[prep] {len(keys)} articles in {(len(keys) + BATCH - 1) // BATCH} batches -> {out}")
+    return 0
+
+
+def load(args) -> int:
+    out = Path(args.out)
+    ok = bad = skipped = ents = claims = 0
+    for mf in sorted((out / "items").glob("*.meta.json")):
+        meta = json.loads(mf.read_text())
+        key = meta["key"]
+        of = out / "out" / f"{key}.json"
+        if not of.exists():
+            skipped += 1
+            continue
+        try:
+            raw = of.read_text().strip()
+            if raw.startswith("```"):
+                raw = raw.strip("`").split("\n", 1)[1]
+            data = json.loads(raw)
+            report = schema.validate_extraction(data)
+        except (ValueError, schema.SchemaError) as e:
+            print(f"[load] INVALID {key} {meta['title'][:40]}: {e}")
+            bad += 1
+            continue
+        data["source_video_id"] = key
+        md = data.setdefault("extraction_metadata", {})
+        md["validation"] = report.summary()
+        md["grounding"] = s5._ground_claims(data, meta["text"])
+        prompt_chars = len((out / "items" / f"{key}.prompt.txt").read_text())
+        md["model_used"] = CLAUDE_MODEL
+        md["usage"] = {"model_used": CLAUDE_MODEL, "via": "claude-code", "fallback": False,
+                       "prompt_chars": prompt_chars, "completion_chars": len(raw), "calls": 1}
+        try:
+            conf = float(md.get("overall_extraction_confidence") or 0.0)
+        except (TypeError, ValueError):
+            conf = 0.0
+        with db.connect() as c:
+            ex = db.find_source_by_video_id(c, key)
+            if ex and ex.get("status") in ("extracted", "resolved"):
+                skipped += 1
+                continue
+            sid = db.upsert_source_metadata(c, {
+                "platform": meta["site"], "url": meta["url"], "video_id": key, "title": meta["title"],
+                "description": meta["text"][:600], "creator_name": f"{meta['site']}.org",
+                "creator_channel_id": None, "creator_subscribers": None, "duration_seconds": 0,
+                "upload_date": None, "view_count": 0, "like_count": 0, "default_language": "en", "tags": []})["id"]
+            db.update_source_transcript(c, sid, transcript=meta["text"], transcript_source=meta["site"],
+                                        transcript_language="en")
+            db.update_source_extraction(c, sid, raw_extraction=data, extraction_model=CLAUDE_MODEL,
+                                        extraction_confidence=conf)
+        n_e = len(data.get("entities", []))
+        ok, ents, claims = ok + 1, ents + n_e, claims + sum(len(e.get("claims") or []) for e in data["entities"])
+    print(f"[load] persisted {ok} sources ({ents} entities, {claims} claims); invalid {bad}; "
+          f"not extracted yet / already in {skipped}")
+    return 0
+
+
+def main() -> int:
+    ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    sub = ap.add_subparsers(dest="cmd", required=True)
+    p = sub.add_parser("prepare")
+    p.add_argument("--wiki-categories")
+    p.add_argument("--titles")
+    p.add_argument("--site", default="wikipedia", choices=["wikipedia", "wikivoyage"])
+    p.add_argument("--limit", type=int, default=30)
+    p.add_argument("--max-items", type=int, default=150)
+    p.add_argument("--out", required=True)
+    l = sub.add_parser("load")
+    l.add_argument("--out", required=True)
+    args = ap.parse_args()
+    return prepare(args) if args.cmd == "prepare" else load(args)
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())

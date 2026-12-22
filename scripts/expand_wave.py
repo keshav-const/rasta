@@ -65,18 +65,26 @@ HACK_ENV = Path("/Users/admin/Downloads/qloo-hackathon/.env")
 
 
 def llm_env() -> dict:
-    """Worker env: gpt-4o-mini via OpenAI (same as run_expand.sh). An LLM_API_KEY already in the
-    environment wins; otherwise it is read from the hackathon .env (never printed)."""
-    env = {**os.environ, "PYTHONPATH": str(ROOT)}
-    if not env.get("LLM_API_KEY") and HACK_ENV.exists():
+    """Worker env: gpt-4o-mini via OpenAI, ALWAYS (same as run_expand.sh).
+
+    Must override, not setdefault: importing pipeline.db loads the repo .env into os.environ,
+    whose LLM_* point at Gemini (daily quota) with a Groq fallback (8k tokens/min). The first
+    article-level run silently used those and lost 45 of 78 extractions to 429s.
+    RASTA_LLM_API_KEY wins if set; otherwise the OpenAI key is read from the hackathon .env."""
+    key = os.environ.get("RASTA_LLM_API_KEY", "")
+    if not key and HACK_ENV.exists():
         for ln in HACK_ENV.read_text().splitlines():
             if ln.startswith("LLM_OPENAI_API_KEY="):
-                env["LLM_API_KEY"] = ln.split("=", 1)[1].strip()
-    env.setdefault("LLM_BASE_URL", "https://api.openai.com/v1")
-    env.setdefault("LLM_MODEL", "gpt-4o-mini")
-    env.setdefault("GATE_MODEL", "gpt-4o-mini")
-    if not env.get("LLM_API_KEY"):
-        raise SystemExit("no LLM_API_KEY in env and none found in the hackathon .env")
+                key = ln.split("=", 1)[1].strip()
+    if not key:
+        raise SystemExit("no OpenAI key: set RASTA_LLM_API_KEY or LLM_OPENAI_API_KEY in the hackathon .env")
+    env = {**os.environ, "PYTHONPATH": str(ROOT), "LLM_API_KEY": key,
+           "LLM_BASE_URL": "https://api.openai.com/v1", "LLM_MODEL": "gpt-4o-mini",
+           "GATE_MODEL": "gpt-4o-mini", "LLM_GATE_MODEL": "gpt-4o-mini"}
+    for k in ("LLM_FALLBACK_API_KEY", "LLM_FALLBACK_BASE_URL", "LLM_FALLBACK_MODEL"):
+        # empty, not removed: the worker's load_dotenv() would refill a missing key from .env.
+        # A failed extraction should fail loudly, not drift to another model.
+        env[k] = ""
     return env
 
 
@@ -191,7 +199,7 @@ def tally(logs: list[Path]) -> dict:
                 t["already"] += 1
             elif "too short" in ln or "too_little_text" in ln:
                 t["too_short"] += 1
-            elif "FETCH FAIL" in ln or "_error" in ln:
+            elif "FETCH FAIL" in ln or "skipped - extraction_error" in ln or "skipped - fetch_error" in ln:
                 t["failed"] += 1
             elif "soft-404" in ln or "redirected to" in ln:
                 t["error_pages"] += 1
@@ -206,7 +214,8 @@ def tokens_since(start: dt.datetime) -> tuple[int, int, int]:
             """select count(*) n,
                       coalesce(sum((raw_extraction->'extraction_metadata'->'usage'->>'prompt_tokens')::bigint),0) pin,
                       coalesce(sum((raw_extraction->'extraction_metadata'->'usage'->>'completion_tokens')::bigint),0) pout
-               from sources where created_at >= %s and raw_extraction is not null""", (start,)).fetchone()
+               from sources where updated_at >= %s and raw_extraction is not null
+               and extraction_model not like 'claude%%'""", (start,)).fetchone()
     return int(r["n"]), int(r["pin"]), int(r["pout"])  # sum() comes back as Decimal
 
 

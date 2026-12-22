@@ -211,6 +211,19 @@ def main() -> int:
                     help="also re-attempt places previously marked geo_tried")
     args = ap.parse_args()
 
+    # One geocoder at a time: every wave's consolidation launches one, and two copies walk the
+    # same rows (twice the provider calls for nothing). The OS drops the lock if we crash.
+    import fcntl
+    import os
+    lock_path = os.path.join(http.LOCK_DIR, "geocode_pois.lock")
+    os.makedirs(http.LOCK_DIR, exist_ok=True)
+    lock = open(lock_path, "w")
+    try:
+        fcntl.flock(lock, fcntl.LOCK_EX | fcntl.LOCK_NB)
+    except BlockingIOError:
+        print("[geocode] another geocode_pois.py is already running - skipping (it covers these rows)")
+        return 0
+
     providers = build_providers()
     print(f"[geocode] providers: {', '.join(p.name for p in providers)}")
 

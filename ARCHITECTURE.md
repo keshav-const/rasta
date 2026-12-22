@@ -265,6 +265,21 @@ Blog URLs are interleaved by site so no worker queues behind one site's budget. 
 yield and token cost. Why: category sharding put every 30-article "Archaeological sites in X"
 list on one worker (710 articles vs ~50–210 for the others).
 
+**Two extractors, one contract** (`scripts/claude_extract.py`). Besides the API extractor
+(gpt-4o-mini), articles can be extracted by Claude Code subagents: `prepare` fetches the text and
+renders stage 5's exact system + user prompt to files; subagents write the JSON; `load` runs the
+same `schema.validate_extraction` and evidence-quote grounding and persists it, then the normal
+resolve (with the entity grounding gate) / score / geocode follows. `sources.extraction_model`
+records which extractor produced every claim. Measured on a 12-article pilot (temples): 30
+entities, 0 rejected by the grounding gate, 73/73 evidence quotes found verbatim in the text; ≈75k
+subagent tokens (~6k per article) — vs ≈$0.001 per article on gpt-4o-mini (45-article run: 163k
+prompt + 43k completion tokens ≈ $0.05).
+
+**Provider pinning.** Wave workers are pinned to OpenAI gpt-4o-mini with the fallback provider
+blanked: importing `pipeline.*` loads the repo `.env` (Gemini primary, Groq fallback at 8k
+tokens/min), and an unpinned run silently lost 45 of 78 extractions to their 429s. Only one
+geocoder runs at a time (`geocode_pois.py` takes a lock and exits if another copy holds it).
+
 **Blogs** (`scripts/ingest_blog.py`): main-content extraction with trafilatura (menus, sidebars and
 "related posts" no longer reach the extractor), and soft-404 / redirected-to-home pages are
 rejected *before* the LLM call.
