@@ -41,3 +41,28 @@ describe("platformMeta", () => {
     expect(platformMeta("some_blog")).toEqual({ label: "Some Blog", glyph: "•" });
   });
 });
+
+import { describeFreshness, humanAge } from "./display";
+
+describe("describeFreshness (band-aware wording)", () => {
+  it("explains why a 711-day-old monument source is still current", () => {
+    const d = describeFreshness({ latest_source: "2025-01-10", age_days: 711, score: 1, label: "fresh" }, "attraction");
+    expect(d.label).toBe("Current");
+    expect(d.detail).toContain("1.9 years");
+    expect(d.detail).toContain("2 years");
+  });
+  it("uses the 6-month window for volatile categories", () => {
+    const d = describeFreshness({ latest_source: "x", age_days: 400, score: 0.4, label: "aging" }, "restaurant");
+    expect(d.label).toBe("Aging");
+    expect(d.detail).toContain("6 months");
+  });
+  it("handles enduring and undated", () => {
+    expect(describeFreshness(null, null).label).toBe("Enduring");
+    expect(describeFreshness({ latest_source: null, age_days: null, score: 0, label: "unknown" }, "temple").label).toBe("Undated");
+  });
+  it("humanAge", () => {
+    expect(humanAge(1)).toBe("1 day");
+    expect(humanAge(120)).toBe("4 months");
+    expect(humanAge(1100)).toBe("3 years");
+  });
+});

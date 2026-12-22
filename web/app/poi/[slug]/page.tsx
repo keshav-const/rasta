@@ -7,6 +7,7 @@ import { PageTexture } from "@/app/_components/PageTexture";
 import { Reveal } from "@/app/_components/reveal";
 import PoiMap from "@/app/_components/PoiMap";
 import { getPlace, type Claim, type Evidence } from "@/lib/khoj";
+import { describeFreshness } from "@/lib/display";
 
 export const dynamic = "force-dynamic";
 
@@ -178,8 +179,11 @@ export default async function PoiPage({
               {typeLabel(p.entity_type, p.category)}
             </span>
             {!enduring && fresh && fresh.label !== "unknown" && (
-              <span className="rounded-full border border-line bg-paper px-2 py-0.5 text-[11px] font-medium capitalize text-ink-soft">
-                {fresh.label}
+              <span
+                title={describeFreshness(fresh, p.category).detail}
+                className="rounded-full border border-line bg-paper px-2 py-0.5 text-[11px] font-medium text-ink-soft"
+              >
+                {describeFreshness(fresh, p.category).label}
               </span>
             )}
           </div>
@@ -204,7 +208,11 @@ export default async function PoiPage({
                 {enduring ? (
                   <> An enduring tradition, so it carries no recency label.</>
                 ) : fresh ? (
-                  <> Most recent source: <span className="font-medium text-ink">{fresh.label}</span>.</>
+                  <>
+                    {" "}
+                    <span className="font-medium text-ink">{describeFreshness(fresh, p.category).label}:</span>{" "}
+                    {describeFreshness(fresh, p.category).detail}
+                  </>
                 ) : null}
               </p>
             </div>

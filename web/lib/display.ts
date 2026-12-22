@@ -56,3 +56,33 @@ export const THEMES: { key: string; label: string }[] = [
   { key: "craft", label: "Crafts" },
   { key: "sport", label: "Sports" },
 ];
+
+// Freshness is band-aware in the API (rasta-api internal/store computeFreshness): volatile
+// categories (restaurants, cafés, hotels, shops, markets…) stay fully current for 180 days,
+// everything else that can change (monuments, parks, museums) for 730. So a monument whose newest
+// source is 711 days old is legitimately "fresh". Saying "fresh · 711 days old" without the band
+// reads as a contradiction — describeFreshness gives the label AND the reason.
+const VOLATILE = new Set([
+  "restaurant", "cafe", "bar", "street_food", "bakery", "sweet_shop",
+  "hotel", "hostel", "shop", "market", "mall", "salon", "coworking",
+]);
+
+export function humanAge(days: number): string {
+  if (days < 45) return `${days} day${days === 1 ? "" : "s"}`;
+  if (days < 365) return `${Math.round(days / 30)} months`;
+  const y = days / 365;
+  return `${y < 2 ? y.toFixed(1) : Math.round(y)} years`;
+}
+
+export function describeFreshness(
+  f: Place["freshness"],
+  category: string | null,
+): { label: string; detail: string } {
+  if (!f) return { label: "Enduring", detail: "Traditions, crafts and cuisines don’t go out of date." };
+  const volatile = !!category && VOLATILE.has(category);
+  const window = volatile ? "6 months" : "2 years";
+  const kind = volatile ? "Places that change often (food, stays, shops)" : "Monuments, parks and museums";
+  if (f.age_days == null || f.label === "unknown") return { label: "Undated", detail: "No source carries a date." };
+  const label = { fresh: "Current", aging: "Aging", stale: "Stale" }[f.label] ?? pretty(f.label);
+  return { label, detail: `Newest source is ${humanAge(f.age_days)} old. ${kind} count as current for ${window}.` };
+}

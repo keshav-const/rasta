@@ -5,7 +5,7 @@ import { SiteFooter } from "@/app/_components/SiteFooter";
 import { PageTexture } from "@/app/_components/PageTexture";
 import { Reveal } from "@/app/_components/reveal";
 import { getPlace, searchPlacesResult, type PlaceDetail } from "@/lib/khoj";
-import { platformMeta, pretty, typeLabel } from "@/lib/display";
+import { describeFreshness, platformMeta, pretty, typeLabel } from "@/lib/display";
 import {
   MAX_COMPARE,
   compareHref,
@@ -242,16 +242,17 @@ export default async function ComparePage({ searchParams }: { searchParams: Prom
                       </td>
                     ))}
                   </Row>
-                  <Row label="Freshness" hint="Age of the newest dated source">
+                  <Row label="Freshness" hint="Is what the sources say still current?">
                     {places.map((p, i) => (
                       <td key={i} className={cell}>
-                        {!p
-                          ? "—"
-                          : !p.freshness
-                            ? "Enduring — cultural entries don’t age"
-                            : p.freshness.age_days == null
-                              ? "No dated source"
-                              : `${pretty(p.freshness.label)} · newest source ${nf.format(p.freshness.age_days)} days old`}
+                        {p ? (
+                          <>
+                            <span className="font-medium text-ink">{describeFreshness(p.freshness, p.category).label}</span>
+                            <div className="mt-0.5 text-xs text-ink-mute">{describeFreshness(p.freshness, p.category).detail}</div>
+                          </>
+                        ) : (
+                          "—"
+                        )}
                       </td>
                     ))}
                   </Row>

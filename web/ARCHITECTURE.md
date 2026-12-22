@@ -407,3 +407,7 @@ web/
 - **Dev-server CSS HMR can miss `globals.css` edits** — if a new rule isn't applied, check the
   computed style, then restart `npm run dev` before debugging further.
 - **`trust`/`freshness` sorts return no cursor** — page them by `offset` (§1b).
+- **Freshness labels are band-aware** — the API keeps monuments/parks "fresh" for 730 days and
+  food/stays/shops for 180, so "fresh · 711 days old" is correct but reads as a contradiction.
+  Always render via `describeFreshness()` (`lib/display.ts`): "Current — newest source is 1.9 years
+  old; monuments, parks and museums count as current for 2 years".
