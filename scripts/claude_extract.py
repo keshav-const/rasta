@@ -25,6 +25,7 @@ from __future__ import annotations
 import argparse
 import hashlib
 import json
+import re
 import sys
 import urllib.parse
 from pathlib import Path
@@ -140,6 +141,18 @@ def prepare_pending(args, out: Path) -> int:
     return 0
 
 
+# Titles that always came back with zero entities: navbox templates and church/diocese
+# organisations. "List of" articles are NOT filtered by title — many carry prose naming dozens of
+# places (Tamil Nadu temples gave 100); the empty ones are caught by _prose_chars below.
+_NO_PLACES = re.compile(r"^(Template|Category|Portal|Outline of)\b|"
+                        r"\b(Diocese|Archdiocese|Eparchy|Church of|Synod|Conference)\b")
+MIN_PROSE = 400  # an extract that is only "== Section ==" headings (its tables were dropped)
+
+
+def _prose_chars(text: str) -> int:
+    return len(re.sub(r"^=+ .* =+$", "", text, flags=re.M).replace("\n", "").strip())
+
+
 def prepare(args) -> int:
     out = Path(args.out)
     (out / "items").mkdir(parents=True, exist_ok=True)
@@ -159,13 +172,15 @@ def prepare(args) -> int:
     for t in titles:
         if len(keys) >= args.max_items:
             break
+        if _NO_PLACES.search(t):  # navboxes, table-only lists, church bodies: no visitable place
+            continue
         try:
             canon, text = w.fetch_extract(endpoint, t)
         except Exception as e:  # noqa: BLE001
             print(f"[prep] FETCH FAIL {t}: {e}", flush=True)
             continue
         text = text[: w.MAX_CHARS]
-        if len(text) < 200:
+        if len(text) < 200 or _prose_chars(text) < MIN_PROSE:
             continue
         url, key = _key(args.site, canon)
         with db.connect() as c:

@@ -305,6 +305,13 @@ they go through the normal matcher (no duplicates) and keep their original confi
 Measured cost of the 120-article Claude batch: ≈734k subagent tokens, about 15% of one Claude
 Code session window (11% → 26%) — vs ≈$0.13 on gpt-4o-mini.
 
+**Not every category member has places.** `prepare` skips titles that always came back empty —
+navbox `Template:` pages, `Category:`/`Portal:`/`Outline of` pages, and church bodies (Diocese,
+Synod, Conference…) — and any extract with under 400 characters of prose once `== headings ==`
+are removed (a "List of" article whose tables the plaintext extract dropped). "List of" titles are
+*not* filtered by name: List of Hindu temples in Tamil Nadu gave 100 places from its prose. In the
+first 240-article temple wave, 10 of the first 12 outputs were empty before the filter existed.
+
 **Videos through the same handoff.** `run.py --no-extract` runs stages 1–4 (metadata, the
 gpt-4o-mini travel gate, transcript) and leaves the source at `transcript_fetched`;
 `claude_extract.py prepare --pending youtube` renders those transcripts (up to 40k chars, one
