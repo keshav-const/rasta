@@ -25,6 +25,7 @@ def ingest_text_source(
     language: str = "en",
     trust_source: bool = False,  # curated adapters (blog/reddit search) skip the YT-tuned gate
     content_type: str = "travel_guide",
+    no_extract: bool = False,  # stop at transcript_fetched; Claude Code subagents extract (claude_extract.py --pending)
 ) -> dict[str, Any]:
     """Run (gate ->) extract -> persist for one text source. Returns a small status dict.
 
@@ -76,6 +77,9 @@ def ingest_text_source(
     with db.connect() as conn:
         db.update_source_transcript(conn, source_id, transcript=text,
                                     transcript_source=platform, transcript_language=language)
+
+    if no_extract:
+        return {"ok": True, "pending": True, "entities": 0, "claims": 0}
 
     # Extract — identical entity extractor used for videos.
     try:

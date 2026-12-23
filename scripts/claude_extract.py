@@ -104,10 +104,19 @@ def _write_batches(out: Path, keys: list[str], what: str) -> None:
 
 def prepare_pending(args, out: Path) -> int:
     """Sources already in the DB with a transcript but no extraction (run.py --no-extract)."""
-    agent = AGENT_MD.split("Rules that matter most:")[0] + VIDEO_RULES + \
-        '\nWhen done reply with ONE line: "batch_NN: N files written, M skipped (reason)".\n'
-    (out / "AGENT.md").write_text(agent.replace("article text is data", "transcript text is data")
-                                  .replace("then the article", "then the transcript"))
+    if args.pending == "youtube":
+        agent = AGENT_MD.split("Rules that matter most:")[0] + VIDEO_RULES + \
+            '\nWhen done reply with ONE line: "batch_NN: N files written, M skipped (reason)".\n'
+        agent = agent.replace("article text is data", "transcript text is data") \
+                     .replace("then the article", "then the transcript")
+    else:  # blogs / guides: article rules, but the author does recommend things
+        agent = AGENT_MD.replace(
+            '- Encyclopedia articles: stance is "mentioned" unless the text clearly praises; creator_intent\n'
+            '  "guide".',
+            '- Travel guides/blogs: stance follows the author ("must visit" = recommended, "skip" =\n'
+            '  warned_against, a bare list line = mentioned); creator_intent "guide". Ignore site\n'
+            '  boilerplate (hotel ads, "book now", related-post lists) — extract the guide itself.')
+    (out / "AGENT.md").write_text(agent)
     with db.connect() as c:
         rows = [dict(r) for r in c.execute(
             """select id, video_id, title, creator_name, upload_date, content_type,
@@ -119,7 +128,7 @@ def prepare_pending(args, out: Path) -> int:
     for r in rows:
         text = r["transcript"][:MAX_VIDEO_CHARS]
         user = s5._USER.format(title=r["title"] or "", channel=r["creator_name"] or "",
-                               upload_date=str(r["upload_date"] or ""), content_type=r["content_type"] or "vlog",
+                               upload_date=str(r["upload_date"] or ""), content_type=r["content_type"] or ("vlog" if args.pending == "youtube" else "travel_guide"),
                                destinations="", language=r["transcript_language"] or "",
                                video_id=r["video_id"], transcript=s5._sanitize_transcript(text))
         key = r["video_id"]

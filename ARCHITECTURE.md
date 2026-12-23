@@ -319,7 +319,13 @@ geocoder runs at a time (`geocode_pois.py` takes a lock and exits if another cop
 
 **Blogs** (`scripts/ingest_blog.py`): main-content extraction with trafilatura (menus, sidebars and
 "related posts" no longer reach the extractor), and soft-404 / redirected-to-home pages are
-rejected *before* the LLM call.
+rejected *before* the LLM call. Card-list pages (holidify "N places to visit in X": one
+attraction per `.content-card`) are read card by card — trafilatura kept only the intro, 808 of a
+30-place page's characters, vs 10,006 with every card's name, type, distance and description.
+Discovery: holidify's `sitemap-destination-guides.xml` has a sightseeing page for 395 of our
+destinations not yet ingested (robots.txt allows `/places/`). `ingest_blog.py --no-extract`
+leaves pages at `transcript_fetched` for `claude_extract.py prepare --pending blog`, whose
+`AGENT.md` takes stance from the author and skips site boilerplate.
 
 ---
 

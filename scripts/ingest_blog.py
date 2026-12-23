@@ -47,12 +47,38 @@ def html_to_text(html: str) -> tuple[str, str]:
     m = re.search(r"<title[^>]*>(.*?)</title>", html, re.I | re.S)
     if m:
         title = re.sub(r"\s+", " ", unescape(m.group(1))).strip()
+    cards = _card_list_text(html)
+    if cards:
+        return title, cards
     if trafilatura is not None:
         body = trafilatura.extract(html, include_comments=False, include_tables=True,
                                    favor_precision=True, deduplicate=True)
         if body and len(body) >= 200:
             return title, body.strip()
     return title, _crude_text(html)
+
+
+def _card_list_text(html: str) -> str:
+    """Listing pages that put each attraction in a card (holidify "N places to visit in X":
+    .content-card > .card-heading + .card-text + .objective tags). trafilatura keeps only the
+    intro (808 of a 30-place page's chars) and drops the cards — the part we want. Returns ""
+    when the page isn't a card list (fewer than 5 headed cards)."""
+    if "card-heading" not in html:
+        return ""
+    import lxml.html
+    doc = lxml.html.fromstring(html)
+    cards = [c for c in doc.find_class("content-card") if c.find_class("card-heading")]
+    if len(cards) < 5:
+        return ""
+    clean = lambda e: re.sub(r"\s+", " ", e.text_content()).strip()  # noqa: E731
+    intro = doc.find_class("readMoreText") or doc.find_class("atf-text") or []
+    parts = [clean(intro[0])] if intro else []
+    for c in cards:
+        head = clean(c.find_class("card-heading")[0])
+        tags = [t for t in (clean(o) for o in c.find_class("objective")) if t]
+        body = " ".join(t for t in (clean(x) for x in c.find_class("card-text")) if t)
+        parts.append(f"{head}" + (f" ({'; '.join(tags)})" if tags else "") + (f"\n{body}" if body else ""))
+    return "\n\n".join(p for p in parts if p)
 
 
 def _crude_text(html: str) -> str:
@@ -78,7 +104,7 @@ def _redirected_away(asked: str, final: str) -> bool:
     return bool(ap) and (not fp or (ap != fp and len(fp) < len(ap) / 2))
 
 
-def ingest_url(url: str) -> None:
+def ingest_url(url: str, no_extract: bool = False) -> None:
     # Dedup before fetching: skip URLs already ingested (saves the fetch + extract).
     key = "blog_" + hashlib.sha1(url.encode()).hexdigest()[:12]
     try:
@@ -109,9 +135,11 @@ def ingest_url(url: str) -> None:
     print(f"[blog] {site} | \"{title[:70]}\" | {len(text)} chars")
     res = ingest_text_source(
         platform="blog", source_key=key, url=url,
-        title=title or site, text=text, creator_name=site, trust_source=True,
+        title=title or site, text=text, creator_name=site, trust_source=True, no_extract=no_extract,
     )
-    if res["ok"]:
+    if res.get("pending"):
+        print("[blog] fetched - left at transcript_fetched for claude_extract.py --pending blog")
+    elif res["ok"]:
         print(f"[blog] ok - {res['entities']} entities, {res['claims']} claims, dests={res['destinations']}")
     else:
         print(f"[blog] skipped - {res.get('reason')} {res.get('detail') or res.get('error') or ''}")
@@ -119,6 +147,8 @@ def ingest_url(url: str) -> None:
 
 def main() -> None:
     args = sys.argv[1:]
+    no_extract = "--no-extract" in args
+    args = [a for a in args if a != "--no-extract"]
     urls: list[str] = []
     if args[:1] == ["--url-file"] and len(args) >= 2:
         with open(args[1], encoding="utf-8") as fh:
@@ -127,10 +157,10 @@ def main() -> None:
     else:
         urls = args
     if not urls:
-        print("usage: python scripts/ingest_blog.py <url> [url...] | --url-file FILE")
+        print("usage: python scripts/ingest_blog.py [--no-extract] <url> [url...] | --url-file FILE")
         sys.exit(1)
     for u in urls:
-        ingest_url(u)  # pacing is per-site inside pipeline.http
+        ingest_url(u, no_extract=no_extract)  # pacing is per-site inside pipeline.http
 
 
 if __name__ == "__main__":
