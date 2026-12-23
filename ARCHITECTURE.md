@@ -159,9 +159,9 @@ well-sourced) and **freshness** (how current), which are computed at serve time.
 ## 7. Geocoding
 
 Physical places (`poi`/`activity`) get coordinates from a **concurrent, multi-provider** pass
-(`scripts/hackathon_export/geocode_pois.py`): Photon · Nominatim · LocationIQ · Geoapify run **in
-parallel** (one worker each, throttled to its own rate limit), misses retry on a *different*
-provider, and permanent failures are marked so they're never retried. Results are bbox-checked
+(`scripts/hackathon_export/geocode_pois.py`): Photon · Nominatim · LocationIQ · Geoapify · Wikipedia
+run **in parallel** (one worker each, throttled to its own rate limit), each miss is retried on
+every provider it hasn't tried, and permanent failures are marked so they're never retried. Results are bbox-checked
 against India.
 
 **Why multiple providers instead of parallelizing one?** Free geocoders ban parallel hits to a
@@ -184,6 +184,17 @@ of 8,867 judged coordinates 1,603 (18%) were outside their destination and reset
 re-geocode; 525 destinations (874 entities) had contested anchors and were left alone. A minority
 anchor is still trusted when the outside points are scatter rather than a rival place (inside ≥ 5
 and ≥ 2× the densest 50 km cluster outside) — that is what rescued Bir (15 inside, 22 scattered).
+
+**Why places stayed unlocated, and the fix.** 1,475 places were marked failed. Two causes:
+(1) misses got only one retry, so with 3–4 providers a place was marked failed without most of
+them ever being asked — Nominatim finds Tashiding Monastery and Kataldhar Waterfall at once;
+now each miss goes to every provider it hasn't tried. (2) Notable temples, caves and memorials
+often aren't in OSM under the name their article uses (Rajiv Lochan Temple, Kohima War Cemetery)
+— but the Wikipedia article carries coordinates. Wikipedia is now a provider: one search, and a
+hit counts only if the article's title *is* the place (`_title_matches`: near-identical name, or
+a title whose words are all in the name and cover half of it) — search also returns Rajim, Battle
+of Kohima and "List of …" pages, which are rejected — and the coordinates pass the anchor check.
+Short names must match almost exactly ("Ram Temple" ≠ "Rama Temple").
 
 ---
 

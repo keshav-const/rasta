@@ -11,10 +11,19 @@ Providers (a provider is used only if enabled / its key is set):
   - Nominatim   (keyless)           nominatim.openstreetmap.org
   - LocationIQ  (LOCATIONIQ_API_KEY)  5k/day, ~2 req/s — good India coverage
   - Geoapify    (GEOAPIFY_API_KEY)    3k/day, fast
+  - Wikipedia   (keyless)           article coordinates, via search; the hit's title must
+                                    match the place's name (see _title_matches)
 
-Work is distributed across providers; misses from round 1 are retried on a DIFFERENT
-provider in round 2; whatever still fails is marked (attributes.geo_tried) so it's
-never retried on later runs. Results sanity-checked against the India bounding box.
+Work is distributed across providers; each miss is retried on every provider it hasn't
+tried yet (earlier runs stopped after two of them, so a place OSM knows could be marked
+failed without Nominatim ever being asked). Whatever still fails is marked
+(attributes.geo_tried) so it's never retried on later runs. Results sanity-checked against
+the India bounding box.
+
+Why Wikipedia: our places come mostly from Wikipedia articles, and many notable temples,
+caves and memorials aren't in OSM under the name the article uses (Rajiv Lochan Temple,
+Kohima War Cemetery) while their article carries coordinates. Search returns related pages
+too (Rajim, Battle of Kohima), so a hit counts only if its title is the place's name.
 
 Destination anchoring (scripts/geocode_destinations.py): when the entity's destination has an
 anchor (lat/lng + radius in stats.geo), every provider is asked to search INSIDE that area
@@ -44,6 +53,7 @@ socket.setdefaulttimeout(10)  # fast-fail on a stalled read
 
 sys.path.insert(0, "/Users/admin/Downloads/ts")
 from pipeline import config, db, http  # noqa: E402
+from pipeline.normalize import normalize, similarity  # noqa: E402
 
 IN_BBOX = (6.0, 68.0, 37.6, 97.5)  # lat_min, lon_min, lat_max, lon_max
 
@@ -136,11 +146,49 @@ def _geoapify(q: str, key: str, anchor=None) -> tuple[float, float] | None:
     return None
 
 
+_NOT_A_PLACE = re.compile(r"^(list|battle|history|culture|tourism|architecture|geography) (of|in)\b", re.I)
+
+
+def _title_matches(name: str, title: str, city: str) -> bool:
+    """Is this Wikipedia article ABOUT the place, not just related to it?
+    Near-identical names pass (Khanqah-e-Moula ~ Khanqah-e-Mu'alla); so does a title whose words
+    are all in the name and cover at least half of it (Kohima Second World War Cemetery ->
+    Kohima War Cemetery). The destination's own article (Rajim) and list/battle/history pages never do."""
+    if _NOT_A_PLACE.match(title):
+        return False
+    n = normalize(name)
+    t = normalize(re.sub(r"\s*\([^)]*\)$", "", title))  # "Sun Temple (Konark)" -> "sun temple"
+    c = normalize(city or "")
+    if not n or not t or t == c or set(t.split()) <= set(c.split()):
+        return False
+    # Spelling variants of transliterated names (Moula / Mu'alla). Short names need to be closer:
+    # "Ram Temple" and "Rama Temple" can be two different shrines in one town.
+    ns, ts = n.replace(" ", ""), t.replace(" ", "")
+    if similarity(ns, ts) >= (0.75 if min(len(ns), len(ts)) >= 12 else 0.93):
+        return True
+    nt, tt = set(n.split()), set(t.split())
+    return len(tt) >= 2 and tt <= nt and len(tt) / len(nt) >= 0.5
+
+
+def _wikipedia(name: str, city: str, anchor=None) -> tuple[float, float] | None:
+    d = _get("https://en.wikipedia.org/w/api.php", {
+        "action": "query", "format": "json", "generator": "search", "gsrlimit": 5,
+        "gsrsearch": f"{name} {city}", "prop": "coordinates", "colimit": "max"})
+    pages = sorted(((d or {}).get("query") or {}).get("pages", {}).values(), key=lambda p: p.get("index", 99))
+    for pg in pages:
+        co = (pg.get("coordinates") or [None])[0]
+        if co and _title_matches(name, pg.get("title", ""), city) and _ok(co["lat"], co["lon"], anchor):
+            return float(co["lat"]), float(co["lon"])
+    return None
+
+
 class Provider:
     def __init__(self, name, fn, interval, key=""):
         self.name, self.fn, self.interval, self.key = name, fn, interval, key
 
     def locate(self, name: str, city: str, anchor=None) -> tuple[float, float] | None:
+        if self.name == "wikipedia":  # one search; the title check needs name and city apart
+            return _wikipedia(name, city, anchor)
         clean = _clean(name)
         queries = [f"{name}, {city}, India"]
         if clean.lower() != name.lower():
@@ -178,6 +226,7 @@ def build_providers() -> list[Provider]:
     geo = config.get("GEOAPIFY_API_KEY")
     if geo:
         provs.append(Provider("geoapify", _geoapify, 0.3, geo))
+    provs.append(Provider("wikipedia", None, 0.5))
     return provs
 
 
@@ -196,12 +245,21 @@ def _mark_tried(poi_id):
 
 
 def run_round(providers: list[Provider], pois: list[dict]) -> list[dict]:
-    """Distribute pois across providers, run one thread per provider in parallel.
-    Returns the misses. Each worker writes its own hits."""
+    """Give each poi to a provider it hasn't tried yet (spreading the load), run one thread per
+    provider in parallel. Returns the misses. Each worker writes its own hits."""
     buckets: list[list[dict]] = [[] for _ in providers]
+    exhausted: list[dict] = []  # every provider already asked: stays a miss
     for i, p in enumerate(pois):
-        buckets[i % len(providers)].append(p)
-    misses: list[dict] = []
+        tried = p.setdefault("tried", set())
+        order = [(i + k) % len(providers) for k in range(len(providers))]
+        free = [j for j in order if providers[j].name not in tried]
+        if free:
+            j = min(free, key=lambda j: len(buckets[j]))
+            tried.add(providers[j].name)
+            buckets[j].append(p)
+        else:
+            exhausted.append(p)
+    misses: list[dict] = exhausted
     lock = threading.Lock()
 
     def worker(prov: Provider, slice_: list[dict]):
@@ -264,11 +322,12 @@ def main() -> int:
     misses = run_round(providers, pois)
     print(f"[geocode] round 1: {len(pois) - len(misses)}/{len(pois)} located")
 
-    # Round 2: retry misses, rotated so each lands on a DIFFERENT provider.
-    if misses and len(providers) > 1:
-        rotated = providers[1:] + providers[:1]
-        still = run_round(rotated, misses)
-        print(f"[geocode] round 2: {len(misses) - len(still)}/{len(misses)} more located")
+    # Later rounds: every miss goes to a provider it hasn't tried, until all have been asked.
+    for rnd in range(2, len(providers) + 1):
+        if not misses:
+            break
+        still = run_round(providers, misses)
+        print(f"[geocode] round {rnd}: {len(misses) - len(still)}/{len(misses)} more located")
         misses = still
 
     for poi in misses:
