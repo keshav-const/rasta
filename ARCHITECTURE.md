@@ -194,7 +194,9 @@ often aren't in OSM under the name their article uses (Rajiv Lochan Temple, Kohi
 hit counts only if the article's title *is* the place (`_title_matches`: near-identical name, or
 a title whose words are all in the name and cover half of it) — search also returns Rajim, Battle
 of Kohima and "List of …" pages, which are rejected — and the coordinates pass the anchor check.
-Short names must match almost exactly ("Ram Temple" ≠ "Rama Temple").
+Short names must match almost exactly ("Ram Temple" ≠ "Rama Temple"). Re-run over the
+1,475 failed places: 864 located (59%); the 611 left are mostly guesthouses, eateries and small
+businesses no provider lists.
 
 **Circuit breaker.** A startup probe isn't enough: Photon answered it and then dropped every
 connection, and LocationIQ ran out of daily quota mid-run. Each failed query burned ~3 minutes of
