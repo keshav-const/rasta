@@ -47,7 +47,7 @@ export default async function Home() {
             </Reveal>
             <Reveal>
               <p className="mt-6 max-w-xl text-lg leading-relaxed text-ink-soft">
-                {stats ? nf.format(stats.places) : "12,000+"} places and traditions — festivals, dance,
+                {stats ? nf.format(stats.places) : "Thousands of"} places and traditions — festivals, dance,
                 crafts, cuisines and folk sports — each citing the independent sources behind it. No SEO
                 slop, no fake reviews.
               </p>

@@ -42,7 +42,7 @@ describe("platformMeta", () => {
   });
 });
 
-import { describeFreshness, humanAge } from "./display";
+import { atLeast, describeFreshness, humanAge } from "./display";
 
 describe("describeFreshness (band-aware wording)", () => {
   it("explains why a 711-day-old monument source is still current", () => {
@@ -64,5 +64,14 @@ describe("describeFreshness (band-aware wording)", () => {
     expect(humanAge(1)).toBe("1 day");
     expect(humanAge(120)).toBe("4 months");
     expect(humanAge(1100)).toBe("3 years");
+  });
+});
+
+describe("atLeast", () => {
+  it("rounds live counts down so copy never overstates", () => {
+    expect(atLeast(15517)).toBe("15,500+");
+    expect(atLeast(2200)).toBe("2,200+");
+    expect(atLeast(847)).toBe("840+");
+    expect(atLeast(7)).toBe("7+");
   });
 });

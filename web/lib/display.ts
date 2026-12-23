@@ -86,3 +86,11 @@ export function describeFreshness(
   const label = { fresh: "Current", aging: "Aging", stale: "Stale" }[f.label] ?? pretty(f.label);
   return { label, detail: `Newest source is ${humanAge(f.age_days)} old. ${kind} count as current for ${window}.` };
 }
+
+/** A live count for marketing copy, rounded DOWN so it stays true as the graph grows:
+ *  15,517 -> "15,500+", 2,200 -> "2,200+", 840 -> "840+". Hard-coded copy went stale
+ *  ("12,000+" while the API served 15,517), so pages derive it from /v1/stats instead. */
+export function atLeast(n: number): string {
+  const step = n >= 1000 ? 100 : n >= 100 ? 10 : 1;
+  return `${new Intl.NumberFormat("en-IN").format(Math.floor(n / step) * step)}+`;
+}

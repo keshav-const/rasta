@@ -5,6 +5,7 @@ import type { PlanId } from "@/lib/plans";
 import LiveExplorer from "./_components/LiveExplorer";
 import UseCases from "./_components/UseCases";
 import PricingPlans from "./_components/PricingPlans";
+import { atLeast } from "@/lib/display";
 
 export const dynamic = "force-dynamic";
 
@@ -52,7 +53,8 @@ const SAMPLE = `{
 }`;
 
 // The full capability surface, so a developer sees everything the live API offers today.
-const CAPABILITIES = [
+// Counts come from /v1/stats (rounded down) — hard-coded ones went stale as the graph grew.
+const capabilities = (stats: Stats | null) => [
   {
     tag: "Provenance",
     title: "Corroboration as a filterable signal",
@@ -66,12 +68,12 @@ const CAPABILITIES = [
   {
     tag: "Cultural graph",
     title: "Not places-only",
-    body: "12,000+ entities across 1,290+ destinations — festivals, dance, folk theatre, crafts, cuisines, dishes and traditional sports are first-class types, not tags.",
+    body: `${stats ? `${atLeast(stats.places)} entities across ${atLeast(stats.cities)} destinations` : "Entities across every Indian state"} — festivals, dance, folk theatre, crafts, cuisines, dishes and traditional sports are first-class types, not tags.`,
   },
   {
     tag: "Geo + maps",
     title: "Radius & viewport queries",
-    body: "Physical places are ~93% geocoded. Query near=lat,lng + radius_km (nearest-first, with distance_km) or bbox for a map viewport.",
+    body: "Most physical places carry coordinates. Query near=lat,lng + radius_km (nearest-first, with distance_km) or bbox for a map viewport.",
     isNew: true,
   },
   {
@@ -180,7 +182,8 @@ export default async function DevelopersLanding() {
             A source-attributed cultural graph of India, as one clean REST API.
           </h1>
           <p className="mt-4 max-w-2xl text-base text-ink-soft">
-            8,100+ places <span className="text-ink">and</span> living traditions — festivals,
+            {stats ? `${atLeast(stats.places)} places` : "Places"}{" "}
+            <span className="text-ink">and</span> living traditions — festivals,
             dance, crafts, cuisines and folk sports — each citing the independent sources behind it.
             Query by city, map radius, or name; every result carries a trust score and, where it
             matters, a freshness label.
@@ -242,7 +245,7 @@ export default async function DevelopersLanding() {
             The complete surface available today — keyless to try, no waitlist.
           </p>
           <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
-            {CAPABILITIES.map((c) => (
+            {capabilities(stats).map((c) => (
               <div key={c.title} className="rounded-xl border border-line bg-paper-card p-4">
                 <div className="mb-1.5 flex items-center gap-2">
                   <span className="rounded border border-line px-1.5 py-0.5 text-[10px] font-medium uppercase tracking-wide text-ink-soft">

@@ -411,3 +411,6 @@ web/
   food/stays/shops for 180, so "fresh · 711 days old" is correct but reads as a contradiction.
   Always render via `describeFreshness()` (`lib/display.ts`): "Current — newest source is 1.9 years
   old; monuments, parks and museums count as current for 2 years".
+- **Never hard-code graph counts in copy.** The developers page said "12,000+ entities" and
+  "8,100+ places" while `/v1/stats` served 15,517. Derive them from stats with `atLeast()`
+  (`lib/display.ts`, rounds down: 15,517 → "15,500+") and fall back to count-free wording.
