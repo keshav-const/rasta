@@ -1,59 +1,59 @@
 {
- "generated_at": "2026-12-22T21:33:15+00:00",
- "entities": 15517,
- "sources": 3668,
- "claims": 18789,
- "corroborated": 2016,
- "cross_platform": 1503,
+ "generated_at": "2026-12-23T22:18:52+00:00",
+ "entities": 22291,
+ "sources": 4620,
+ "claims": 29239,
+ "corroborated": 2828,
+ "cross_platform": 1946,
  "by_sources": [
   {
    "k": "1",
-   "n": 13501
+   "n": 19463
   },
   {
    "k": "2",
-   "n": 1398
+   "n": 1937
   },
   {
    "k": "3",
-   "n": 305
+   "n": 456
   },
   {
    "k": "4",
-   "n": 131
+   "n": 200
   },
   {
    "k": "5",
-   "n": 73
+   "n": 86
   },
   {
    "k": "6+",
-   "n": 109
+   "n": 149
   }
  ],
  "by_platforms": [
   {
    "k": "1",
-   "n": 14014
+   "n": 20345
   },
   {
    "k": "2",
-   "n": 1158
+   "n": 1522
   },
   {
    "k": "3",
-   "n": 260
+   "n": 330
   },
   {
    "k": "4+",
-   "n": 85
+   "n": 94
   }
  ],
  "by_kind": [
   {
    "kind": "poi",
-   "n": 12663,
-   "corroborated": 1765
+   "n": 18727,
+   "corroborated": 2540
   },
   {
    "kind": "cultural",
@@ -61,58 +61,58 @@
    "corroborated": 115
   },
   {
+   "kind": "activity",
+   "n": 512,
+   "corroborated": 43
+  },
+  {
    "kind": "cuisine",
-   "n": 469,
+   "n": 475,
    "corroborated": 37
   },
   {
-   "kind": "dish",
-   "n": 314,
-   "corroborated": 35
-  },
-  {
    "kind": "festival",
-   "n": 204,
-   "corroborated": 12
+   "n": 424,
+   "corroborated": 26
   },
   {
-   "kind": "activity",
-   "n": 178,
-   "corroborated": 29
+   "kind": "dish",
+   "n": 351,
+   "corroborated": 36
   },
   {
    "kind": "craft",
-   "n": 154,
-   "corroborated": 17
+   "n": 213,
+   "corroborated": 23
   },
   {
    "kind": "sport",
-   "n": 52,
-   "corroborated": 6
+   "n": 62,
+   "corroborated": 7
   },
   {
    "kind": "performing_art",
-   "n": 25,
-   "corroborated": 0
+   "n": 46,
+   "corroborated": 1
   },
   {
    "kind": "art_form",
-   "n": 3,
+   "n": 26,
    "corroborated": 0
   }
  ],
  "source_platforms": [
   {
    "platform": "wikipedia",
-   "n": 2580
-  },
-  {
-   "platform": "youtube",
-   "n": 460
+   "n": 3034
   },
   {
    "platform": "blog",
-   "n": 288
+   "n": 758
+  },
+  {
+   "platform": "youtube",
+   "n": 488
   },
   {
    "platform": "podcast",
