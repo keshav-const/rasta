@@ -33,7 +33,7 @@ from pipeline.stages import (  # noqa: E402
 )
 
 
-def run(url: str, force: bool = False) -> int:
+def run(url: str, force: bool = False, no_extract: bool = False) -> int:
     # DB connections are opened per-operation (short-lived). Never hold a
     # connection open across a network/LLM call - the pooler drops idle conns.
 
@@ -126,6 +126,10 @@ def run(url: str, force: bool = False) -> int:
         f"{tr.segment_count} segments, {len(tr.text)} chars -> status=transcript_fetched"
     )
 
+    if no_extract:  # stage 5 is done by Claude Code subagents (scripts/claude_extract.py --pending)
+        print("[stage5] SKIP - --no-extract; source left at transcript_fetched")
+        return 0
+
     # --- Stage 5: AI extraction ---
     try:
         ext = stage5_extract.extract_auto(
@@ -162,8 +166,10 @@ def main() -> None:
     ap = argparse.ArgumentParser(description="Travel Intelligence pipeline (Stages 1-2)")
     ap.add_argument("url", help="YouTube video URL")
     ap.add_argument("--force", action="store_true", help="refetch even if already processed")
+    ap.add_argument("--no-extract", action="store_true",
+                    help="stop at transcript_fetched; extraction is handed to scripts/claude_extract.py")
     args = ap.parse_args()
-    sys.exit(run(args.url, force=args.force))
+    sys.exit(run(args.url, force=args.force, no_extract=args.no_extract))
 
 
 if __name__ == "__main__":

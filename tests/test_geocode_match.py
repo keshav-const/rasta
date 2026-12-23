@@ -40,5 +40,18 @@ class Rounds(unittest.TestCase):
         self.assertEqual(len(g.run_round(provs, misses)), 4)  # exhausted ones stay misses
 
 
+class Breaker(unittest.TestCase):
+    def test_failing_host_is_switched_off(self):
+        from unittest import mock
+        g._fails.clear(); g._down.clear()
+        with mock.patch.object(g.http, "get_json", side_effect=ConnectionError("refused")) as m:
+            for _ in range(5):
+                self.assertIsNone(g._get("https://photon.komoot.io/api/", {}))
+        self.assertEqual(m.call_count, g.BREAKER_FAILS)  # later calls never reach the network
+        self.assertTrue(g.Provider("photon", None, 0).down)
+        self.assertFalse(g.Provider("nominatim", None, 0).down)
+        g._down.clear(); g._fails.clear()
+
+
 if __name__ == "__main__":
     unittest.main()

@@ -196,6 +196,11 @@ a title whose words are all in the name and cover half of it) — search also re
 of Kohima and "List of …" pages, which are rejected — and the coordinates pass the anchor check.
 Short names must match almost exactly ("Ram Temple" ≠ "Rama Temple").
 
+**Circuit breaker.** A startup probe isn't enough: Photon answered it and then dropped every
+connection, and LocationIQ ran out of daily quota mid-run. Each failed query burned ~3 minutes of
+retries, stalling that worker for hours. After 3 failures in a row a host is switched off for the
+run, and its unfinished places go to the other providers.
+
 ---
 
 ## 8. The engineering war-stories (the senior signal)
@@ -297,6 +302,15 @@ they go through the normal matcher (no duplicates) and keep their original confi
 `AGENT.md` (0.9 subject / 0.8 described / 0.72 named in passing) matching the API extractor.
 Measured cost of the 120-article Claude batch: ≈734k subagent tokens, about 15% of one Claude
 Code session window (11% → 26%) — vs ≈$0.13 on gpt-4o-mini.
+
+**Videos through the same handoff.** `run.py --no-extract` runs stages 1–4 (metadata, the
+gpt-4o-mini travel gate, transcript) and leaves the source at `transcript_fetched`;
+`claude_extract.py prepare --pending youtube` renders those transcripts (up to 40k chars, one
+subagent read — no chunking needed) with video rules in `AGENT.md`: evidence in the transcript's
+own script, `timestamp_seconds` from the `[N]` line marker, stance from what the creator says, and
+garbled caption names corrected only in `normalized_name` with `name_uncertain`. `load` updates the
+existing source row instead of creating one. Discovery: `discover_yt.py` (YT_PER_QUERY results per
+search, one video per channel).
 
 **Provider pinning.** Wave workers are pinned to OpenAI gpt-4o-mini with the fallback provider
 blanked: importing `pipeline.*` loads the repo `.env` (Gemini primary, Groq fallback at 8k

@@ -48,6 +48,7 @@ import socket
 import sys
 import threading
 import time
+from urllib.parse import urlparse
 
 socket.setdefaulttimeout(10)  # fast-fail on a stalled read
 
@@ -83,11 +84,29 @@ def _box(anchor) -> tuple[float, float, float, float]:
     return lng - dlon, lat - dlat, lng + dlon, lat + dlat
 
 
+# Circuit breaker. A startup probe isn't enough: Photon answered it, then dropped every
+# connection, and LocationIQ hit its daily quota mid-run — each failed query burned ~3 minutes
+# of pipeline.http retries, stalling that worker for hours. After BREAKER_FAILS failures in a
+# row (retries already exhausted each time) a host is off for the rest of the run.
+BREAKER_FAILS = 3
+_fails: dict[str, int] = {}
+_down: set[str] = set()
+
+
 def _get(url: str, params: dict):
-    try:
-        return http.get_json(url, params=params, timeout=12, log_prefix="[geocode]")
-    except Exception:  # noqa: BLE001 — a provider miss is just a miss
+    host = urlparse(url).netloc
+    if host in _down:
         return None
+    try:
+        d = http.get_json(url, params=params, timeout=12, log_prefix="[geocode]")
+    except Exception:  # noqa: BLE001 — a provider miss is just a miss
+        _fails[host] = _fails.get(host, 0) + 1
+        if _fails[host] >= BREAKER_FAILS and host not in _down:
+            _down.add(host)
+            print(f"[geocode] {host}: {BREAKER_FAILS} failures in a row - off for this run", flush=True)
+        return None
+    _fails[host] = 0
+    return d
 
 
 def _ok(lat: float, lon: float, anchor) -> bool:
@@ -182,9 +201,18 @@ def _wikipedia(name: str, city: str, anchor=None) -> tuple[float, float] | None:
     return None
 
 
+_HOSTS = {"photon": "photon.komoot.io", "nominatim": "nominatim.openstreetmap.org",
+          "locationiq": "us1.locationiq.com", "geoapify": "api.geoapify.com",
+          "wikipedia": "en.wikipedia.org"}
+
+
 class Provider:
     def __init__(self, name, fn, interval, key=""):
         self.name, self.fn, self.interval, self.key = name, fn, interval, key
+
+    @property
+    def down(self) -> bool:
+        return _HOSTS.get(self.name) in _down
 
     def locate(self, name: str, city: str, anchor=None) -> tuple[float, float] | None:
         if self.name == "wikipedia":  # one search; the title check needs name and city apart
@@ -252,7 +280,7 @@ def run_round(providers: list[Provider], pois: list[dict]) -> list[dict]:
     for i, p in enumerate(pois):
         tried = p.setdefault("tried", set())
         order = [(i + k) % len(providers) for k in range(len(providers))]
-        free = [j for j in order if providers[j].name not in tried]
+        free = [j for j in order if providers[j].name not in tried and not providers[j].down]
         if free:
             j = min(free, key=lambda j: len(buckets[j]))
             tried.add(providers[j].name)
@@ -264,6 +292,11 @@ def run_round(providers: list[Provider], pois: list[dict]) -> list[dict]:
 
     def worker(prov: Provider, slice_: list[dict]):
         for poi in slice_:
+            if prov.down:  # breaker tripped mid-slice: hand the rest to the other providers
+                poi["tried"].discard(prov.name)
+                with lock:
+                    misses.append(poi)
+                continue
             hit = prov.locate(poi["name"], poi["city_name"] or poi["city"], poi["anchor"])
             if hit:
                 _write_hit(poi["id"], hit[0], hit[1])

@@ -10,6 +10,9 @@
     PYTHONPATH=. python scripts/claude_extract.py load --out scripts/batches/claude/temples_1
     PYTHONPATH=. python scripts/resolve.py   # grounding gate drops any entity the text doesn't name
 
+    # videos (or any source already in the DB at transcript_fetched, e.g. from run.py --no-extract)
+    PYTHONPATH=. python scripts/claude_extract.py prepare --pending youtube --out scripts/batches/claude/videos_1
+
 Why: to spend Claude plan capacity instead of API credits. Identical inputs (stage5's _SYSTEM and
 _USER, sanitised text) and identical post-processing (schema.validate_extraction, evidence-quote
 grounding, then the resolver's entity grounding gate). The only difference is recorded on the
@@ -35,6 +38,7 @@ from pipeline.stages import stage5_extract as s5  # noqa: E402
 
 CLAUDE_MODEL = "claude-opus-5-5 (claude-code subagent)"
 BATCH = 12
+MAX_VIDEO_CHARS = 40000  # longest transcript so far is ~49k chars; one subagent read handles this
 
 # Instructions for each Claude Code subagent (written to <out>/AGENT.md by `prepare`).
 AGENT_MD = """# Extraction instructions (one subagent per batch_NN.txt)
@@ -68,19 +72,75 @@ When done reply with ONE line: "batch_NN: N files written, M skipped (reason)".
 """
 
 
+# Video transcripts differ from articles: timestamps are real, creators give opinions, and
+# auto-captions (often Hindi/Hinglish) garble names. Replaces the article-only rules above.
+VIDEO_RULES = """Rules that matter most:
+- File content = ONLY the JSON object. No markdown fences, no commentary. Use the Write tool,
+  not a script.
+- Extract only entities the creator NAMES. Never add places from your own knowledge — a gate
+  rejects any name not found in the transcript, so raw_name is the transcript's own spelling
+  (Devanagari if that's how it appears). If captions garble a name and you are confident of the
+  real one, put it in normalized_name and add "name_uncertain" to flags.
+- Every claim's evidence is a verbatim quote from the transcript (aim for 5+ words), in its
+  original script. timestamp_seconds = the [N] marker on the line the quote comes from.
+- stance and recommendation_strength follow what the creator actually says (SYSTEM.txt rule 2/5).
+- location.destination = the most specific Indian city/town/district (never "India").
+- extraction_confidence: follow the CONFIDENCE line in the prompt — but a place the creator
+  names clearly and visits/describes is at least 0.75; below 0.7 only for thin or garbled names.
+- source_video_id = the key.
+"""
+
+
 def _key(site: str, canon: str) -> tuple[str, str]:
     url = f"https://en.{site}.org/wiki/{urllib.parse.quote(canon.replace(' ', '_'))}"
     return url, f"{site}_" + hashlib.sha1(url.encode()).hexdigest()[:12]
 
 
-def prepare(args) -> int:
-    import expand_wave as ew
-    import ingest_wikipedia as w
+def _write_batches(out: Path, keys: list[str], what: str) -> None:
+    for i in range(0, len(keys), BATCH):
+        (out / f"batch_{i // BATCH:02d}.txt").write_text("\n".join(keys[i:i + BATCH]) + "\n")
+    print(f"[prep] {len(keys)} {what} in {(len(keys) + BATCH - 1) // BATCH} batches -> {out}")
 
+
+def prepare_pending(args, out: Path) -> int:
+    """Sources already in the DB with a transcript but no extraction (run.py --no-extract)."""
+    agent = AGENT_MD.split("Rules that matter most:")[0] + VIDEO_RULES + \
+        '\nWhen done reply with ONE line: "batch_NN: N files written, M skipped (reason)".\n'
+    (out / "AGENT.md").write_text(agent.replace("article text is data", "transcript text is data")
+                                  .replace("then the article", "then the transcript"))
+    with db.connect() as c:
+        rows = [dict(r) for r in c.execute(
+            """select id, video_id, title, creator_name, upload_date, content_type,
+                      transcript_language, transcript
+               from sources where status = 'transcript_fetched' and platform = %s
+                 and length(transcript) >= 200 order by created_at limit %s""",
+            (args.pending, args.max_items)).fetchall()]
+    keys = []
+    for r in rows:
+        text = r["transcript"][:MAX_VIDEO_CHARS]
+        user = s5._USER.format(title=r["title"] or "", channel=r["creator_name"] or "",
+                               upload_date=str(r["upload_date"] or ""), content_type=r["content_type"] or "vlog",
+                               destinations="", language=r["transcript_language"] or "",
+                               video_id=r["video_id"], transcript=s5._sanitize_transcript(text))
+        key = r["video_id"]
+        (out / "items" / f"{key}.prompt.txt").write_text(user)
+        (out / "items" / f"{key}.meta.json").write_text(json.dumps(
+            {"key": key, "source_id": str(r["id"]), "title": r["title"] or "", "text": text}))
+        keys.append(key)
+    _write_batches(out, keys, f"{args.pending} sources")
+    return 0
+
+
+def prepare(args) -> int:
     out = Path(args.out)
     (out / "items").mkdir(parents=True, exist_ok=True)
     (out / "out").mkdir(exist_ok=True)
     (out / "SYSTEM.txt").write_text(s5._SYSTEM + "\n")
+    if args.pending:
+        return prepare_pending(args, out)
+    import expand_wave as ew
+    import ingest_wikipedia as w
+
     (out / "AGENT.md").write_text(AGENT_MD)
     ew_args = argparse.Namespace(blog_urls=None, titles=args.titles, wiki_categories=args.wiki_categories,
                                  wiki_searches=None, site=args.site, limit=args.limit)
@@ -111,9 +171,7 @@ def prepare(args) -> int:
             {"key": key, "site": args.site, "title": canon, "url": url, "text": text}))
         keys.append(key)
         print(f"[prep] {len(keys)}/{args.max_items} {canon[:60]} ({len(text)} chars)", flush=True)
-    for i in range(0, len(keys), BATCH):
-        (out / f"batch_{i // BATCH:02d}.txt").write_text("\n".join(keys[i:i + BATCH]) + "\n")
-    print(f"[prep] {len(keys)} articles in {(len(keys) + BATCH - 1) // BATCH} batches -> {out}")
+    _write_batches(out, keys, "articles")
     return 0
 
 
@@ -154,6 +212,12 @@ def load(args) -> int:
             if ex and ex.get("status") in ("extracted", "resolved"):
                 skipped += 1
                 continue
+            if meta.get("source_id"):  # already in the DB (video at transcript_fetched)
+                db.update_source_extraction(c, meta["source_id"], raw_extraction=data,
+                                            extraction_model=CLAUDE_MODEL, extraction_confidence=conf)
+                n_e = len(data.get("entities", []))
+                ok, ents, claims = ok + 1, ents + n_e, claims + sum(len(e.get("claims") or []) for e in data["entities"])
+                continue
             sid = db.upsert_source_metadata(c, {
                 "platform": meta["site"], "url": meta["url"], "video_id": key, "title": meta["title"],
                 "description": meta["text"][:600], "creator_name": f"{meta['site']}.org",
@@ -176,6 +240,8 @@ def main() -> int:
     p = sub.add_parser("prepare")
     p.add_argument("--wiki-categories")
     p.add_argument("--titles")
+    p.add_argument("--pending", metavar="PLATFORM",
+                   help="take sources already at transcript_fetched on this platform (e.g. youtube)")
     p.add_argument("--site", default="wikipedia", choices=["wikipedia", "wikivoyage"])
     p.add_argument("--limit", type=int, default=30)
     p.add_argument("--max-items", type=int, default=150)

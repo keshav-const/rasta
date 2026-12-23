@@ -8,6 +8,7 @@ youtu.be URLs to stdout; feed the ones you want to scripts/run.py.
 from __future__ import annotations
 
 import json
+import os
 import sys
 import time
 import urllib.parse
@@ -50,11 +51,12 @@ def main() -> None:
     if not KEY:
         print("YOUTUBE_API_KEY not set", file=sys.stderr); sys.exit(1)
     queries = sys.argv[1:] or QUERIES  # pass custom search queries as CLI args, else the defaults
+    per_query = int(os.environ.get("YT_PER_QUERY", "3"))  # each search costs 100 quota units, any size
     seen_vid: set[str] = set()
     seen_chan: set[str] = set()
     out: list[str] = []
     for q in queries:
-        for it in search(q):
+        for it in search(q, per_query):
             vid = it.get("id", {}).get("videoId")
             chan = it.get("snippet", {}).get("channelId")
             title = it.get("snippet", {}).get("title", "")
@@ -66,7 +68,7 @@ def main() -> None:
             out.append(vid)
             print(f"https://youtu.be/{vid}  # {title[:60]}")
         time.sleep(0.2)
-    print(f"\n# {len(out)} unique videos across {len(QUERIES)} queries", file=sys.stderr)
+    print(f"\n# {len(out)} unique videos across {len(queries)} queries", file=sys.stderr)
 
 
 if __name__ == "__main__":
