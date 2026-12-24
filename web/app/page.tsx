@@ -1,5 +1,6 @@
 import Link from "next/link";
-import HeroPlate from "./_components/HeroPlate";
+import HeroAtlas from "./_components/HeroAtlas";
+import type { ReceiptItem } from "./_components/HeroReceipt";
 import { SiteHeader } from "./_components/site-header";
 import { SiteFooter } from "./_components/SiteFooter";
 import { PageTexture } from "./_components/PageTexture";
@@ -7,12 +8,50 @@ import { Reveal } from "./_components/reveal";
 import { EntityCard } from "./_components/EntityCard";
 import SearchBox from "./_components/SearchBox";
 import IndiaMap from "./_components/IndiaMap";
-import { getStats, listCities, listPlaces, type City, type Place } from "@/lib/khoj";
-import { THEMES, pretty } from "@/lib/display";
+import { getPlace, getStats, listCities, listPlaces, type City, type Place, type PlaceDetail } from "@/lib/khoj";
+import { THEMES, platformMeta, placeTypeLabel, pretty } from "@/lib/display";
 
 export const dynamic = "force-dynamic";
 
 const nf = new Intl.NumberFormat("en-IN");
+
+// Titles from blogs arrive with HTML entities (&#8217;); the receipt prints plain text.
+const decode = (s: string) =>
+  s
+    .replace(/&#(\d+);/g, (_, n) => String.fromCodePoint(Number(n)))
+    .replace(/&amp;/g, "&")
+    .replace(/&quot;/g, '"')
+    .replace(/&#039;|&apos;/g, "'");
+
+/** A hero receipt: the place's sources as line items plus one quoted piece of evidence. */
+function toReceipt(p: Place, d: PlaceDetail | null): ReceiptItem {
+  const ev = d?.evidence ?? [];
+  const quoteFrom = ev.find((e) => e.claims.some((c) => (c.evidence ?? "").length > 30 && (c.evidence ?? "").length < 150));
+  const quote = quoteFrom?.claims.find((c) => (c.evidence ?? "").length > 30 && (c.evidence ?? "").length < 150);
+  return {
+    slug: p.slug,
+    city: p.city,
+    name: p.name,
+    label: `${p.category === "other" ? "Place" : placeTypeLabel(p)} · ${pretty(p.city.replace(/-/g, " "))}`,
+    lat: p.lat,
+    lng: p.lng,
+    sources: p.sources,
+    platforms: new Set(ev.map((e) => e.source.platform)).size || 1,
+    lines: ev.slice(0, 4).map((e) => ({
+      platform: platformMeta(e.source.platform).label,
+      // encyclopedias are one publisher: name the article; elsewhere name who published it
+      who: decode(
+        (["wikipedia", "wikivoyage"].includes(e.source.platform) ? e.source.title : e.source.creator) ||
+          e.source.title ||
+          "—",
+      ),
+      stance: e.stance,
+    })),
+    quote: quote?.evidence && quoteFrom
+      ? { text: decode(quote.evidence), from: decode(quoteFrom.source.creator || platformMeta(quoteFrom.source.platform).label) }
+      : null,
+  };
+}
 
 export default async function Home() {
   // This site DOGFOODS the live API — everything below is fetched through it.
@@ -23,6 +62,11 @@ export default async function Home() {
   ]);
   const featured = (featuredRaw ?? []) as Place[];
   const cities = ((citiesRaw ?? []) as City[]).filter((c) => c.places > 0);
+
+  // Hero receipts: the five best-corroborated places that have coordinates, with their sources.
+  const pinnable = featured.filter((p) => p.lat != null && p.lng != null).slice(0, 5);
+  const details = await Promise.all(pinnable.map((p) => getPlace(p.slug, p.city)));
+  const receipts = pinnable.map((p, k) => toReceipt(p, details[k] ?? null));
 
   return (
     <div>
@@ -84,12 +128,10 @@ export default async function Home() {
             )}
           </div>
 
-          {/* right: framed exhibit plate */}
-          <Reveal>
-            <div className="mx-auto w-full max-w-sm lg:max-w-none">
-              <HeroPlate />
-            </div>
-          </Reveal>
+          {/* right: India drawn from the graph, with a receipt pinned to a real place */}
+          <div className="mx-auto w-full max-w-md lg:max-w-none">
+            <HeroAtlas items={receipts} />
+          </div>
         </div>
       </section>
 

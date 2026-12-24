@@ -136,6 +136,7 @@ totals. So both are **static JSON snapshots written at consolidation time** by t
 | `public/data/poi-points.json` | `scripts/export_map_points.py` | `IndiaMap.tsx` (client `fetch`, lazy) | `{points:[{n,s,c,t,k,la,lo,src,sc}]}` ≈1 MB |
 | `data/provenance.json` | `scripts/export_provenance.py` | `/provenance` (build-time `import`) | breakdowns, a few KB |
 | `data/state-coverage.json` | `scripts/export_state_coverage.py` | `/map` "By state" (build-time `import`) | per-state counts + pre-projected SVG paths, ~85 KB |
+| `data/hero-atlas.json` | `scripts/export_map_points.py` | homepage hero (`HeroAtlas.tsx`, build-time `import`) | 0.32° grid cells inside the official boundary: `[col,row,entities,corroborated]`, ~35 KB |
 
 Both are regenerated after every expansion wave (`scripts/run_wave.sh`) and show their
 `generated_at`. Per-entity truth still comes live from the API; a snapshot is only ever a
@@ -181,8 +182,18 @@ scraped titles are entity-decoded. A semantic `<table>` (`th scope=row/col`), fi
 sticky row labels that the entity columns scroll under on narrow screens. Claims shown are what
 the API returns to the site's key — keyless that's the public teaser (top source's claims).
 
-**Museum / gallery direction.** Light paper hero with a framed, captioned exhibit plate
-(`HeroPlate.tsx`, cross-fades, holds still under reduced motion), small-caps section eyebrows
+**Museum / gallery direction.** Light paper hero whose picture is the graph itself, not stock
+photography. `HeroAtlas.tsx` draws India as a halftone: one dot per 0.32° grid cell of the
+official boundary (`data/hero-atlas.json`), sized by how many entities fall in the cell, ink for
+places and vermilion where 3+ are corroborated; empty cells keep a faint dot so the country's
+shape reads. It is server-rendered SVG (no image files, no client JS for the map). On top,
+`HeroReceipt.tsx` pins a till "receipt" to a real place: the homepage takes the five
+best-corroborated geocoded places from `/v1/places?sort=trust&min_sources=2`, fetches each one's
+evidence, and prints its sources as line items, one short quote, and the source/platform counts
+— the headline's "with receipts", literally. The receipt deals through them every 6.5s (paused
+on hover/focus; reduced motion: no auto-advance, no print/ping animation), links to the place,
+and its pin and dashed leader share the atlas's viewBox. Phones stack the receipt under the map.
+The fanned photo plates it replaced read as generic tourism. Small-caps section eyebrows
 (`.eyebrow`), a serif-italic accent (`.serif-accent`) used once per headline, hairline rules.
 The dark photo backdrop and gradient blobs were removed from the homepage.
 
@@ -357,10 +368,12 @@ web/
     _components/IndiaMap.tsx          # client: India-wide density map from public/data/poi-points.json
     _components/BarRows.tsx           # client: accessible bar/meter rows + tooltip + table view
     _components/StateMap.tsx          # client: SVG state choropleth from data/state-coverage.json
-    _components/HeroPlate.tsx         # client: framed, captioned cross-fading exhibit plate
+    _components/HeroAtlas.tsx         # server: hero halftone map of India from data/hero-atlas.json
+    _components/HeroReceipt.tsx       # client: source "receipt" pinned to a real place on the atlas
     _components/site-header.tsx       # Khoj brand, links into /explore /map /provenance /search /developers
   data/provenance.json                # snapshot (scripts/export_provenance.py)
   data/state-coverage.json            # snapshot (scripts/export_state_coverage.py)
+  data/hero-atlas.json                # snapshot (scripts/export_map_points.py)
   public/data/poi-points.json         # snapshot (scripts/export_map_points.py)
   app/developers/
     page.tsx                        # landing — live stats + explorer + use-case reel + capability grid + CTAs

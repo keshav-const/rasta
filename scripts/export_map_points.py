@@ -9,6 +9,11 @@ and renders/filters entirely in the browser. Regenerate this whenever the graph 
     python scripts/export_map_points.py
 
 Writes web/public/data/poi-points.json. Only active, geocoded entities are included.
+
+Also writes web/data/hero-atlas.json: the homepage hero's halftone map. India (the official
+boundary, pipeline/india_boundary.py) is cut into a regular grid; each cell carries how many
+entities fall in it and how many of those have 2+ sources. The page draws one dot per cell, so
+the hero picture *is* the graph's coverage, and it is small enough (~50 KB) to import.
 """
 from __future__ import annotations
 
@@ -20,8 +25,45 @@ from pathlib import Path
 sys.path.insert(0, "/Users/admin/Downloads/ts")
 
 from pipeline import db  # noqa: E402
+from pipeline.india_boundary import locate  # noqa: E402
 
 OUT = Path("/Users/admin/Downloads/ts/web/public/data/poi-points.json")
+ATLAS_OUT = Path("/Users/admin/Downloads/ts/web/data/hero-atlas.json")
+
+# Hero atlas grid: 0.32 degree cells over India's extent. Columns are squeezed by cos(22.5 deg)
+# (the client applies the same factor) so the country isn't stretched east-west.
+ATLAS_STEP = 0.32
+ATLAS_LNG0, ATLAS_LNG1 = 68.0, 97.6
+ATLAS_LAT0, ATLAS_LAT1 = 6.6, 37.2
+
+
+def build_atlas(points: list[dict]) -> dict:
+    """Grid cells [col, row, entities, corroborated]; row 0 is the northern edge. A cell is drawn
+    when its centre lies inside India's boundary (an empty cell still gets a faint dot, so the
+    country's outline reads) or when it holds entities (islands smaller than a cell)."""
+    cols = int((ATLAS_LNG1 - ATLAS_LNG0) / ATLAS_STEP) + 1
+    rows = int((ATLAS_LAT1 - ATLAS_LAT0) / ATLAS_STEP) + 1
+    counts: dict[tuple[int, int], list[int]] = {}
+    for p in points:
+        c = int((p["lo"] - ATLAS_LNG0) / ATLAS_STEP)
+        r = int((ATLAS_LAT1 - p["la"]) / ATLAS_STEP)
+        if 0 <= c < cols and 0 <= r < rows:
+            cell = counts.setdefault((c, r), [0, 0])
+            cell[0] += 1
+            cell[1] += p["src"] >= 2
+    cells = []
+    for r in range(rows):
+        lat = ATLAS_LAT1 - (r + 0.5) * ATLAS_STEP
+        for c in range(cols):
+            lng = ATLAS_LNG0 + (c + 0.5) * ATLAS_STEP
+            n, corr = counts.get((c, r), (0, 0))
+            state, snapped = locate(lat, lng)
+            if n or (state and not snapped):
+                cells.append([c, r, n, corr])
+    return {
+        "step": ATLAS_STEP, "lng0": ATLAS_LNG0, "lat1": ATLAS_LAT1,
+        "cols": cols, "rows": rows, "entities": len(points), "cells": cells,
+    }
 
 
 def main() -> None:
@@ -79,6 +121,11 @@ def main() -> None:
     size_kb = OUT.stat().st_size / 1024
     print(f"[map] wrote {len(points)} points -> {OUT} ({size_kb:.0f} KB)")
     print(f"[map] by type: {payload['by_type']}")
+
+    atlas = build_atlas(points)
+    atlas["generated_at"] = payload["generated_at"]
+    ATLAS_OUT.write_text(json.dumps(atlas, separators=(",", ":")), encoding="utf-8")
+    print(f"[map] hero atlas: {len(atlas['cells'])} cells -> {ATLAS_OUT} ({ATLAS_OUT.stat().st_size / 1024:.0f} KB)")
 
 
 if __name__ == "__main__":
