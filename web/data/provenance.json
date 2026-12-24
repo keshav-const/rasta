@@ -1,59 +1,59 @@
 {
- "generated_at": "2026-12-24T19:18:38+00:00",
- "entities": 25297,
- "sources": 5746,
- "claims": 35540,
- "corroborated": 3306,
- "cross_platform": 2155,
+ "generated_at": "2026-12-24T20:24:36+00:00",
+ "entities": 25886,
+ "sources": 6043,
+ "claims": 36833,
+ "corroborated": 3371,
+ "cross_platform": 2165,
  "by_sources": [
   {
    "k": "1",
-   "n": 21991
+   "n": 22515
   },
   {
    "k": "2",
-   "n": 2256
+   "n": 2295
   },
   {
    "k": "3",
-   "n": 543
+   "n": 556
   },
   {
    "k": "4",
-   "n": 235
+   "n": 240
   },
   {
    "k": "5",
-   "n": 101
+   "n": 107
   },
   {
    "k": "6+",
-   "n": 171
+   "n": 173
   }
  ],
  "by_platforms": [
   {
    "k": "1",
-   "n": 23142
+   "n": 23721
   },
   {
    "k": "2",
-   "n": 1715
+   "n": 1720
   },
   {
    "k": "3",
-   "n": 342
+   "n": 346
   },
   {
    "k": "4+",
-   "n": 98
+   "n": 99
   }
  ],
  "by_kind": [
   {
    "kind": "poi",
-   "n": 21279,
-   "corroborated": 2985
+   "n": 21465,
+   "corroborated": 3008
   },
   {
    "kind": "cultural",
@@ -62,49 +62,49 @@
   },
   {
    "kind": "festival",
-   "n": 654,
-   "corroborated": 37
+   "n": 846,
+   "corroborated": 54
   },
   {
    "kind": "activity",
-   "n": 541,
+   "n": 547,
    "corroborated": 44
-  },
-  {
-   "kind": "cuisine",
-   "n": 471,
-   "corroborated": 37
   },
   {
    "kind": "dish",
-   "n": 406,
-   "corroborated": 44
+   "n": 521,
+   "corroborated": 62
+  },
+  {
+   "kind": "cuisine",
+   "n": 477,
+   "corroborated": 38
   },
   {
    "kind": "craft",
-   "n": 247,
-   "corroborated": 25
+   "n": 270,
+   "corroborated": 27
   },
   {
    "kind": "performing_art",
-   "n": 174,
-   "corroborated": 10
+   "n": 213,
+   "corroborated": 12
   },
   {
    "kind": "sport",
-   "n": 81,
-   "corroborated": 9
+   "n": 91,
+   "corroborated": 10
   },
   {
    "kind": "art_form",
-   "n": 37,
-   "corroborated": 1
+   "n": 49,
+   "corroborated": 2
   }
  ],
  "source_platforms": [
   {
    "platform": "wikipedia",
-   "n": 4160
+   "n": 4457
   },
   {
    "platform": "blog",
