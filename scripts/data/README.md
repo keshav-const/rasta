@@ -20,5 +20,17 @@ mapshaper Admin2.shp -simplify 4%   keep-shapes -o format=geojson precision=0.00
 mapshaper Admin2.shp -simplify 0.5% keep-shapes -o format=geojson precision=0.001  india-states-display.geojson
 ```
 
+**Lakshadweep is the exception in the assign file.** At 4% its feature kept only 5 of 35 islands
+(Agatti, Bangaram and Kalpeni were gone), so that one feature is unsimplified, written at
+precision 0.0001:
+
+```bash
+mapshaper Admin2.shp -filter "ST_NM=='Lakshadweep'" -o format=geojson precision=0.0001 lak.geojson
+# then replace the Lakshadweep feature's geometry in india-states-assign.geojson with lak.geojson's
+```
+
+The assign file is also India's boundary for the geocoders (`pipeline/india_boundary.py`): a hit
+outside every state, beyond the offshore margin, is rejected.
+
 Simplification moves borders slightly, so an entity within a few hundred metres of a state
 border can be assigned to the neighbour; the site labels state shapes as indicative.

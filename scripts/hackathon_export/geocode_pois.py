@@ -17,8 +17,10 @@ Providers (a provider is used only if enabled / its key is set):
 Work is distributed across providers; each miss is retried on every provider it hasn't
 tried yet (earlier runs stopped after two of them, so a place OSM knows could be marked
 failed without Nominatim ever being asked). Whatever still fails is marked
-(attributes.geo_tried) so it's never retried on later runs. Results sanity-checked against
-the India bounding box.
+(attributes.geo_tried) so it's never retried on later runs. Every hit must fall inside India's
+official boundary (pipeline/india_boundary.py: the state polygons, PoK and Aksai Chin included,
+plus ~16 km offshore). A bounding box let same-name places in Lahore, Sylhet, Tibet and Myanmar
+through — Mundgod's Ganden Monastery was placed at the original one near Lhasa.
 
 Why Wikipedia: our places come mostly from Wikipedia articles, and many notable temples,
 caves and memorials aren't in OSM under the name the article uses (Rajiv Lochan Temple,
@@ -54,14 +56,8 @@ socket.setdefaulttimeout(10)  # fast-fail on a stalled read
 
 sys.path.insert(0, "/Users/admin/Downloads/ts")
 from pipeline import config, db, http  # noqa: E402
+from pipeline.india_boundary import in_india as _in_india  # noqa: E402,F401
 from pipeline.normalize import normalize, similarity  # noqa: E402
-
-IN_BBOX = (6.0, 68.0, 37.6, 97.5)  # lat_min, lon_min, lat_max, lon_max
-
-
-def _in_india(lat: float, lon: float) -> bool:
-    la0, lo0, la1, lo1 = IN_BBOX
-    return la0 <= lat <= la1 and lo0 <= lon <= lo1
 
 
 def _clean(name: str) -> str:
@@ -130,12 +126,16 @@ def _photon(q: str, key: str = "", anchor=None) -> tuple[float, float] | None:
 
 
 def _nominatim_like(base: str, q: str, key: str, anchor) -> tuple[float, float] | None:
-    params = {"q": q, "format": "json", "limit": 1, "countrycodes": "in"}
+    params = {"q": q, "format": "json", "limit": 1}
     if key:
         params["key"] = key
     if anchor:
+        # The viewbox bounds the search, so no country filter: OSM files PoK and Gilgit-Baltistan
+        # under Pakistan and Aksai Chin under China, which India's official map (and _ok) includes.
         x0, y0, x1, y1 = _box(anchor)
         params.update(viewbox=f"{x0:.4f},{y1:.4f},{x1:.4f},{y0:.4f}", bounded=1)
+    else:
+        params["countrycodes"] = "in"
     d = _get(base, params)
     if isinstance(d, list) and d:
         lat, lon = float(d[0]["lat"]), float(d[0]["lon"])

@@ -161,8 +161,42 @@ well-sourced) and **freshness** (how current), which are computed at serve time.
 Physical places (`poi`/`activity`) get coordinates from a **concurrent, multi-provider** pass
 (`scripts/hackathon_export/geocode_pois.py`): Photon · Nominatim · LocationIQ · Geoapify · Wikipedia
 run **in parallel** (one worker each, throttled to its own rate limit), each miss is retried on
-every provider it hasn't tried, and permanent failures are marked so they're never retried. Results are bbox-checked
-against India.
+every provider it hasn't tried, and permanent failures are marked so they're never retried. Every
+hit must fall inside **India's official boundary** (`pipeline/india_boundary.py`).
+
+**India's official boundary, not a bounding box.** The check was a 6–37.6°N × 68–97.5°E
+rectangle, which also holds Lahore, Sylhet, Kathmandu, Bhutan and western Tibet, so same-name
+matches across the border got through: Mundgod's Ganden Monastery was placed at the original
+one near Lhasa, and an Amritsar heritage walk in Lahore. Now both geocoders test against
+DataMeet's state polygons (`scripts/data/README.md`). These follow the Government of India's
+official map, so J&K and Ladakh include PoK, Gilgit-Baltistan, Aksai Chin and the Shaksgam
+valley, and places beyond the LoC/LAC count as India. The same module assigns states for the
+`/map` choropleth.
+- **Offshore margin:** a point may sit ~16 km off the drawn coast. Coasts with no foreign
+  territory within reach get ~33 km, for islets the polygons leave out (Pitti, Netrani).
+  Tamil Nadu (Mannar is ~30 km from Dhanushkodi), the Andamans (the Coco Islands) and states
+  with land borders keep 16 km.
+- **No country filter on bounded searches:** OSM files PoK and Gilgit-Baltistan under Pakistan
+  and Aksai Chin under China. So when a search is already bounded by the destination anchor,
+  Nominatim gets no `countrycodes=in`; the polygon check stands in for it.
+- **Lakshadweep:** the simplified state file had kept 5 of its 35 islands. Agatti, Bangaram and
+  Kalpeni were missing, which left 25 real places unplaced. That one territory is now at full
+  DataMeet detail.
+
+**Places outside India** (`scripts/deactivate_foreign.py`, dry run by default). Articles about
+India mention its neighbours, so extraction yields places in Bangladesh, Pakistan, Nepal, Sri
+Lanka, Tibet and Myanmar. Resolve filed them under destinations named for those regions. The
+India-only destination geocoder then anchored "Sri Lanka" in Karnataka and "Bhutan" in J&K, so
+their places were geocoded wrongly *inside* India (Mount Kailash in Himachal, the Shwedagon
+Pagoda in West Bengal), and a coordinate check alone can't find them. The script works from a
+reviewed list of foreign destinations (plus a few named places under ambiguous ones such as
+"Punjab"):
+- **Foreign places:** deactivated, with `attributes.deactivated_reason`.
+- **Indian places with coordinates outside the boundary:** coordinates cleared and `geo_tried`
+  reset, so the geocoder places them again.
+
+Applied 2026-12-24: 172 entities deactivated under 49 destinations, 10 coordinates cleared.
+Extend the list after each wave's dry run.
 
 **Why multiple providers instead of parallelizing one?** Free geocoders ban parallel hits to a
 single service; running N providers concurrently multiplies throughput *without* tripping any one's

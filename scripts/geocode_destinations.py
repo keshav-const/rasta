@@ -30,8 +30,8 @@ ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT))
 
 from pipeline import config, db, http  # noqa: E402
+from pipeline.india_boundary import in_india  # noqa: E402
 
-IN_BBOX = (6.0, 68.0, 37.6, 97.5)
 MIN_RADIUS_KM, MAX_RADIUS_KM, PAD_KM = 40.0, 450.0, 25.0
 
 
@@ -63,7 +63,7 @@ def candidates(base: str, key: str, name: str) -> list[dict]:
     out = []
     for r in rows if isinstance(rows, list) else []:
         lat, lon = float(r["lat"]), float(r["lon"])
-        if IN_BBOX[0] <= lat <= IN_BBOX[2] and IN_BBOX[1] <= lon <= IN_BBOX[3]:
+        if in_india(lat, lon):  # official boundary, not a bounding box (pipeline/india_boundary.py)
             out.append({"lat": lat, "lng": lon, "radius_km": round(radius_from_bbox(r.get("boundingbox")), 1),
                         "display": (r.get("display_name") or "")[:120], "kind": f"{r.get('class')}/{r.get('type')}"})
     return out

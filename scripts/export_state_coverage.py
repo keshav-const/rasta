@@ -3,8 +3,9 @@
 
 The graph has no state field — destinations are flat and addresses are empty — so each active,
 geocoded entity is assigned to a state/UT here by point-in-polygon against DataMeet's state
-polygons (scripts/data/README.md: CC BY 4.0). Entities a little offshore (beaches, islands
-geocoded to open water) fall back to the nearest state edge within FALLBACK_DEG.
+polygons (pipeline/india_boundary.py; scripts/data/README.md: CC BY 4.0). Entities a little
+offshore (beaches, islands geocoded to open water) fall back to the nearest state edge within
+FALLBACK_DEG.
 
     PYTHONPATH=. python scripts/export_state_coverage.py
 
@@ -25,12 +26,11 @@ ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT))
 
 from pipeline import db  # noqa: E402
+from pipeline.india_boundary import locate, polygons  # noqa: E402
 
-ASSIGN = ROOT / "scripts" / "data" / "india-states-assign.geojson"
 DISPLAY = ROOT / "scripts" / "data" / "india-states-display.geojson"
 OUT = ROOT / "web" / "data" / "state-coverage.json"
 
-FALLBACK_DEG = 0.15  # ~16 km: offshore geocodes snap to the nearest coast, nothing further
 TOP_DESTINATIONS = 6
 
 # Equirectangular projection scaled by cos(mid-latitude): faithful enough at India's extent,
@@ -38,52 +38,6 @@ TOP_DESTINATIONS = 6
 LON0, LAT_TOP, MID_LAT = 68.0, 37.2, 22.0
 KX = math.cos(math.radians(MID_LAT))
 SCALE = 1000 / ((97.5 - LON0) * KX)
-
-
-def polygons(geom: dict) -> list[list[list[tuple[float, float]]]]:
-    """Normalise Polygon/MultiPolygon to a list of polygons, each [outer, *holes]."""
-    if geom["type"] == "Polygon":
-        return [[[tuple(p) for p in ring] for ring in geom["coordinates"]]]
-    if geom["type"] == "MultiPolygon":
-        return [[[tuple(p) for p in ring] for ring in poly] for poly in geom["coordinates"]]
-    return []
-
-
-def in_ring(x: float, y: float, ring: list[tuple[float, float]]) -> bool:
-    inside = False
-    j = len(ring) - 1
-    for i in range(len(ring)):
-        xi, yi = ring[i]
-        xj, yj = ring[j]
-        if (yi > y) != (yj > y) and x < (xj - xi) * (y - yi) / (yj - yi) + xi:
-            inside = not inside
-        j = i
-    return inside
-
-
-def in_polys(x: float, y: float, polys) -> bool:
-    return any(in_ring(x, y, p[0]) and not any(in_ring(x, y, h) for h in p[1:]) for p in polys)
-
-
-def seg_dist(px, py, ax, ay, bx, by) -> float:
-    dx, dy = bx - ax, by - ay
-    t = 0.0 if dx == dy == 0 else max(0.0, min(1.0, ((px - ax) * dx + (py - ay) * dy) / (dx * dx + dy * dy)))
-    return math.hypot(px - (ax + t * dx), py - (ay + t * dy))
-
-
-def edge_dist(x: float, y: float, polys) -> float:
-    best = math.inf
-    for p in polys:
-        for ring in p:
-            for (ax, ay), (bx, by) in zip(ring, ring[1:]):
-                best = min(best, seg_dist(x, y, ax, ay, bx, by))
-    return best
-
-
-def bbox(polys):
-    xs = [pt[0] for p in polys for pt in p[0]]
-    ys = [pt[1] for p in polys for pt in p[0]]
-    return min(xs), min(ys), max(xs), max(ys)
 
 
 def project(lon: float, lat: float) -> tuple[float, float]:
@@ -100,8 +54,6 @@ def svg_path(polys) -> str:
 
 
 def main() -> None:
-    assign = [(f["properties"]["ST_NM"], polygons(f["geometry"])) for f in json.loads(ASSIGN.read_text())["features"]]
-    boxes = {name: bbox(polys) for name, polys in assign}
     display = {f["properties"]["ST_NM"]: polygons(f["geometry"]) for f in json.loads(DISPLAY.read_text())["features"]}
 
     with db.connect() as c:
@@ -118,21 +70,8 @@ def main() -> None:
     stats = defaultdict(lambda: {"entities": 0, "corroborated": 0, "dest": Counter(), "names": {}, "kinds": Counter()})
     unplaced = snapped = 0
     for r in rows:
-        x, y = float(r["lng"]), float(r["lat"])
-        state = None
-        for name, polys in assign:
-            x0, y0, x1, y1 = boxes[name]
-            if x0 <= x <= x1 and y0 <= y <= y1 and in_polys(x, y, polys):
-                state = name
-                break
-        if state is None:
-            near = [(edge_dist(x, y, polys), name) for name, polys in assign
-                    if boxes[name][0] - FALLBACK_DEG <= x <= boxes[name][2] + FALLBACK_DEG
-                    and boxes[name][1] - FALLBACK_DEG <= y <= boxes[name][3] + FALLBACK_DEG]
-            if near:
-                d, name = min(near)
-                if d <= FALLBACK_DEG:
-                    state, snapped = name, snapped + 1
+        state, was_snapped = locate(r["lat"], r["lng"])
+        snapped += was_snapped
         if state is None:
             unplaced += 1
             continue
