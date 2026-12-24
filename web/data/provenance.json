@@ -1,48 +1,48 @@
 {
- "generated_at": "2026-12-24T05:47:13+00:00",
- "entities": 22932,
- "sources": 4857,
- "claims": 30407,
- "corroborated": 2914,
- "cross_platform": 1978,
+ "generated_at": "2026-12-24T06:33:42+00:00",
+ "entities": 23569,
+ "sources": 5070,
+ "claims": 31743,
+ "corroborated": 2999,
+ "cross_platform": 2001,
  "by_sources": [
   {
    "k": "1",
-   "n": 20018
+   "n": 20570
   },
   {
    "k": "2",
-   "n": 1996
+   "n": 2057
   },
   {
    "k": "3",
-   "n": 470
+   "n": 483
   },
   {
    "k": "4",
-   "n": 208
+   "n": 213
   },
   {
    "k": "5",
-   "n": 88
+   "n": 92
   },
   {
    "k": "6+",
-   "n": 152
+   "n": 154
   }
  ],
  "by_platforms": [
   {
    "k": "1",
-   "n": 20954
+   "n": 21568
   },
   {
    "k": "2",
-   "n": 1549
+   "n": 1570
   },
   {
    "k": "3",
-   "n": 335
+   "n": 337
   },
   {
    "k": "4+",
@@ -52,8 +52,8 @@
  "by_kind": [
   {
    "kind": "poi",
-   "n": 19326,
-   "corroborated": 2625
+   "n": 19596,
+   "corroborated": 2680
   },
   {
    "kind": "cultural",
@@ -61,50 +61,50 @@
    "corroborated": 115
   },
   {
+   "kind": "festival",
+   "n": 587,
+   "corroborated": 34
+  },
+  {
    "kind": "activity",
-   "n": 514,
+   "n": 517,
    "corroborated": 43
   },
   {
    "kind": "cuisine",
-   "n": 476,
-   "corroborated": 37
-  },
-  {
-   "kind": "festival",
-   "n": 446,
-   "corroborated": 27
+   "n": 477,
+   "corroborated": 38
   },
   {
    "kind": "dish",
-   "n": 362,
-   "corroborated": 36
+   "n": 409,
+   "corroborated": 44
   },
   {
    "kind": "craft",
-   "n": 217,
-   "corroborated": 23
-  },
-  {
-   "kind": "sport",
-   "n": 62,
-   "corroborated": 7
+   "n": 252,
+   "corroborated": 25
   },
   {
    "kind": "performing_art",
-   "n": 47,
-   "corroborated": 1
+   "n": 164,
+   "corroborated": 10
+  },
+  {
+   "kind": "sport",
+   "n": 75,
+   "corroborated": 9
   },
   {
    "kind": "art_form",
-   "n": 27,
-   "corroborated": 0
+   "n": 37,
+   "corroborated": 1
   }
  ],
  "source_platforms": [
   {
    "platform": "wikipedia",
-   "n": 3271
+   "n": 3484
   },
   {
    "platform": "blog",
