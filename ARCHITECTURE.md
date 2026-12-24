@@ -345,6 +345,8 @@ Synod, Conference…) — and any extract with under 400 characters of prose onc
 are removed (a "List of" article whose tables the plaintext extract dropped). "List of" titles are
 *not* filtered by name: List of Hindu temples in Tamil Nadu gave 100 places from its prose. In the
 first 240-article temple wave, 10 of the first 12 outputs were empty before the filter existed.
+Two category titles that redirect to the same article (e.g. a spelling variant) resolve to one
+source key; `prepare` keeps the first, so no subagent extracts the same article twice.
 
 **Videos through the same handoff.** `run.py --no-extract` runs stages 1–4 (metadata, the
 gpt-4o-mini travel gate, transcript) and leaves the source at `transcript_fetched`;

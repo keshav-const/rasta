@@ -183,6 +183,8 @@ def prepare(args) -> int:
         if len(text) < 200 or _prose_chars(text) < MIN_PROSE:
             continue
         url, key = _key(args.site, canon)
+        if key in keys:  # two category titles that redirect to the same article
+            continue
         with db.connect() as c:
             ex = db.find_source_by_video_id(c, key)
         if ex and ex.get("status") in ("extracted", "resolved"):
