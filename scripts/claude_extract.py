@@ -110,6 +110,18 @@ def prepare_pending(args, out: Path) -> int:
             '\nWhen done reply with ONE line: "batch_NN: N files written, M skipped (reason)".\n'
         agent = agent.replace("article text is data", "transcript text is data") \
                      .replace("then the article", "then the transcript")
+    elif args.pending == "reddit":  # threads via ingest_reddit_monid.py: many voices, scored
+        agent = AGENT_MD.replace(
+            '- Encyclopedia articles: stance is "mentioned" unless the text clearly praises; creator_intent\n'
+            '  "guide".',
+            '- Reddit threads: the text is a post (title first) then comments, each prefixed\n'
+            '  "[comment, N points]" — N is community agreement. Stance follows the posters: "must\n'
+            '  visit", "loved", "don\'t miss" = recommended; "skip", "overrated", "tourist trap", "scam" =\n'
+            '  warned_against; a bare mention or a question = mentioned. creator_intent "experience" if\n'
+            '  the post is a trip report, else "guide". Skip places only asked about, never described,\n'
+            '  and anything outside India. Quotes come from post or comment text, never the\n'
+            '  "[comment, N points]" prefix. A thread with no named Indian places -> {"entities": []}.') \
+            .replace("article text is data", "thread text is data").replace("then the article", "then the thread")
     else:  # blogs / guides: article rules, but the author does recommend things
         agent = AGENT_MD.replace(
             '- Encyclopedia articles: stance is "mentioned" unless the text clearly praises; creator_intent\n'

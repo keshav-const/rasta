@@ -102,6 +102,7 @@ model, and a new source type is a thin adapter, not a new pipeline.
 | **Wikipedia/Wikivoyage** | `scripts/ingest_wikipedia.py` | MediaWiki API (title / category / search) |
 | **Blogs** | `scripts/ingest_blog.py` | fetch + crude readability HTML→text |
 | **Podcasts** | `scripts/ingest_podcast.py` | download audio → ffmpeg → **local faster-whisper** |
+| **Reddit** | `scripts/ingest_reddit_monid.py` | public threads via the Monid gateway (Litescrape endpoints) |
 | **Open gov** | `scripts/enrich_tourist_stats.py` | data.gov.in stats → `destinations.stats` |
 
 **Why local Whisper for podcasts (not a paid API)?** A paid per-minute transcription API blew
@@ -371,6 +372,21 @@ Discovery: holidify's `sitemap-destination-guides.xml` has a sightseeing page fo
 destinations not yet ingested (robots.txt allows `/places/`). `ingest_blog.py --no-extract`
 leaves pages at `transcript_fetched` for `claude_extract.py prepare --pending blog`, whose
 `AGENT.md` takes stance from the author and skips site boilerplate.
+
+**Reddit** (`scripts/ingest_reddit_monid.py`): Reddit never granted us an API app, so threads come
+through [Monid](https://monid.ai), a pay-per-call gateway in front of third-party Reddit data
+providers (key `MONID_API_KEY` in `.env`). Per destination it searches the travel subreddits
+(r/IndiaTravel, r/SoloTravel_India, r/travelindia, r/IndianTravel; r/india and city subs are
+mostly news) sorted by top, keeps threads with 8+ comments, and fetches the post plus up to 100
+comments. The stored "transcript" is the title, post, then comments by score, each prefixed
+`[comment, N points]` so the extractor can weigh agreement. Usernames and links are dropped;
+the source row keeps the thread permalink, `creator_name = r/<subreddit>` and the post score as
+popularity. Threads stop at `transcript_fetched`; `claude_extract.py prepare --pending reddit`
+writes an `AGENT.md` that takes stance from the posters (recommended / warned_against /
+mentioned) and skips places that are only asked about. The script prints Monid's per-call price
+as it goes and stops at `--max-calls` or on a 402 (wallet empty). The older
+`scripts/ingest_reddit.py` (reddit.com JSON directly) is kept but unused. See the ADR in
+rasta-api/DECISIONS.md (2026-12-27).
 
 ---
 

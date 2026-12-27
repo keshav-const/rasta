@@ -67,7 +67,7 @@ export type Claim = {
 };
 export type Evidence = {
   source: {
-    platform: string; // youtube | wikipedia | blog | podcast
+    platform: string; // youtube | wikipedia | blog | podcast | reddit
     title: string | null;
     url: string | null;
     creator: string | null;

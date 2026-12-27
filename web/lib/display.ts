@@ -30,6 +30,7 @@ export const PLATFORM: Record<string, { label: string; glyph: string }> = {
   wikipedia: { label: "Wikipedia", glyph: "W" },
   blog: { label: "Blog", glyph: "✎" },
   podcast: { label: "Podcast", glyph: "🎙" },
+  reddit: { label: "Reddit", glyph: "r/" },
 };
 export const platformMeta = (p: string) => PLATFORM[p] ?? { label: pretty(p), glyph: "•" };
 

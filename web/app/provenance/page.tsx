@@ -22,6 +22,7 @@ const PLATFORM_LABEL: Record<string, string> = {
   blog: "Travel blogs",
   podcast: "Podcasts",
   wikivoyage: "Wikivoyage",
+  reddit: "Reddit threads",
 };
 
 function Tile({ label, value, sub }: { label: string; value: string; sub?: string }) {
