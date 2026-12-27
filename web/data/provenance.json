@@ -1,59 +1,59 @@
 {
- "generated_at": "2026-12-27T11:05:35+00:00",
- "entities": 26115,
- "sources": 6126,
- "claims": 37315,
- "corroborated": 3442,
- "cross_platform": 2245,
+ "generated_at": "2026-12-27T12:35:29+00:00",
+ "entities": 26269,
+ "sources": 6179,
+ "claims": 37706,
+ "corroborated": 3476,
+ "cross_platform": 2280,
  "by_sources": [
   {
    "k": "1",
-   "n": 22673
+   "n": 22793
   },
   {
    "k": "2",
-   "n": 2331
+   "n": 2342
   },
   {
    "k": "3",
-   "n": 574
+   "n": 578
   },
   {
    "k": "4",
-   "n": 247
+   "n": 249
   },
   {
    "k": "5",
-   "n": 110
+   "n": 119
   },
   {
    "k": "6+",
-   "n": 180
+   "n": 188
   }
  ],
  "by_platforms": [
   {
    "k": "1",
-   "n": 23870
+   "n": 23989
   },
   {
    "k": "2",
-   "n": 1773
+   "n": 1784
   },
   {
    "k": "3",
-   "n": 359
+   "n": 360
   },
   {
    "k": "4+",
-   "n": 113
+   "n": 136
   }
  ],
  "by_kind": [
   {
    "kind": "poi",
-   "n": 21676,
-   "corroborated": 3077
+   "n": 21813,
+   "corroborated": 3110
   },
   {
    "kind": "cultural",
@@ -67,13 +67,13 @@
   },
   {
    "kind": "activity",
-   "n": 555,
+   "n": 564,
    "corroborated": 46
   },
   {
    "kind": "dish",
-   "n": 526,
-   "corroborated": 62
+   "n": 530,
+   "corroborated": 63
   },
   {
    "kind": "cuisine",
@@ -82,12 +82,12 @@
   },
   {
    "kind": "craft",
-   "n": 270,
+   "n": 271,
    "corroborated": 27
   },
   {
    "kind": "performing_art",
-   "n": 213,
+   "n": 216,
    "corroborated": 12
   },
   {
@@ -124,7 +124,7 @@
   },
   {
    "platform": "reddit",
-   "n": 59
+   "n": 112
   }
  ]
 }
