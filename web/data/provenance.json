@@ -1,26 +1,26 @@
 {
- "generated_at": "2026-12-28T11:14:09+00:00",
- "entities": 26553,
- "sources": 6305,
- "claims": 38286,
- "corroborated": 3519,
- "cross_platform": 2302,
+ "generated_at": "2026-12-28T11:37:11+00:00",
+ "entities": 26684,
+ "sources": 6357,
+ "claims": 38567,
+ "corroborated": 3545,
+ "cross_platform": 2331,
  "by_sources": [
   {
    "k": "1",
-   "n": 23034
+   "n": 23139
   },
   {
    "k": "2",
-   "n": 2364
+   "n": 2378
   },
   {
    "k": "3",
-   "n": 590
+   "n": 596
   },
   {
    "k": "4",
-   "n": 255
+   "n": 260
   },
   {
    "k": "5",
@@ -28,32 +28,32 @@
   },
   {
    "k": "6+",
-   "n": 189
+   "n": 190
   }
  ],
  "by_platforms": [
   {
    "k": "1",
-   "n": 24251
+   "n": 24353
   },
   {
    "k": "2",
-   "n": 1793
+   "n": 1814
   },
   {
    "k": "3",
-   "n": 372
+   "n": 376
   },
   {
    "k": "4+",
-   "n": 137
+   "n": 141
   }
  ],
  "by_kind": [
   {
    "kind": "poi",
-   "n": 22075,
-   "corroborated": 3152
+   "n": 22175,
+   "corroborated": 3173
   },
   {
    "kind": "cultural",
@@ -62,22 +62,22 @@
   },
   {
    "kind": "festival",
-   "n": 860,
-   "corroborated": 55
+   "n": 862,
+   "corroborated": 56
   },
   {
    "kind": "activity",
-   "n": 566,
-   "corroborated": 46
+   "n": 589,
+   "corroborated": 49
   },
   {
    "kind": "dish",
-   "n": 535,
-   "corroborated": 63
+   "n": 540,
+   "corroborated": 64
   },
   {
    "kind": "cuisine",
-   "n": 478,
+   "n": 479,
    "corroborated": 38
   },
   {
@@ -119,12 +119,12 @@
    "n": 213
   },
   {
-   "platform": "wikivoyage",
-   "n": 127
+   "platform": "reddit",
+   "n": 164
   },
   {
-   "platform": "reddit",
-   "n": 112
+   "platform": "wikivoyage",
+   "n": 127
   }
  ]
 }
