@@ -1,59 +1,59 @@
 {
- "generated_at": "2026-12-29T12:21:01+00:00",
- "entities": 28039,
- "sources": 6868,
- "claims": 41483,
- "corroborated": 3802,
- "cross_platform": 2453,
+ "generated_at": "2026-12-29T15:14:36+00:00",
+ "entities": 28780,
+ "sources": 7108,
+ "claims": 42957,
+ "corroborated": 3935,
+ "cross_platform": 2499,
  "by_sources": [
   {
    "k": "1",
-   "n": 24237
+   "n": 24845
   },
   {
    "k": "2",
-   "n": 2546
+   "n": 2630
   },
   {
    "k": "3",
-   "n": 633
+   "n": 658
   },
   {
    "k": "4",
-   "n": 279
+   "n": 291
   },
   {
    "k": "5",
-   "n": 133
+   "n": 138
   },
   {
    "k": "6+",
-   "n": 211
+   "n": 218
   }
  ],
  "by_platforms": [
   {
    "k": "1",
-   "n": 25586
+   "n": 26281
   },
   {
    "k": "2",
-   "n": 1892
+   "n": 1930
   },
   {
    "k": "3",
-   "n": 404
+   "n": 410
   },
   {
    "k": "4+",
-   "n": 157
+   "n": 159
   }
  ],
  "by_kind": [
   {
    "kind": "poi",
-   "n": 23412,
-   "corroborated": 3417
+   "n": 23823,
+   "corroborated": 3497
   },
   {
    "kind": "cultural",
@@ -62,49 +62,49 @@
   },
   {
    "kind": "festival",
-   "n": 927,
-   "corroborated": 59
+   "n": 1046,
+   "corroborated": 74
   },
   {
    "kind": "activity",
-   "n": 618,
+   "n": 623,
    "corroborated": 53
   },
   {
    "kind": "dish",
-   "n": 559,
-   "corroborated": 68
+   "n": 604,
+   "corroborated": 75
   },
   {
    "kind": "cuisine",
-   "n": 481,
-   "corroborated": 38
-  },
-  {
-   "kind": "craft",
-   "n": 273,
-   "corroborated": 27
+   "n": 482,
+   "corroborated": 40
   },
   {
    "kind": "performing_art",
-   "n": 221,
-   "corroborated": 13
+   "n": 347,
+   "corroborated": 35
+  },
+  {
+   "kind": "craft",
+   "n": 293,
+   "corroborated": 32
   },
   {
    "kind": "sport",
-   "n": 92,
+   "n": 95,
    "corroborated": 11
   },
   {
    "kind": "art_form",
-   "n": 49,
-   "corroborated": 2
+   "n": 60,
+   "corroborated": 4
   }
  ],
  "source_platforms": [
   {
    "platform": "wikipedia",
-   "n": 5000
+   "n": 5240
   },
   {
    "platform": "blog",
