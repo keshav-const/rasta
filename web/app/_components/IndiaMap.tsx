@@ -12,7 +12,19 @@ import { MAP_FILTERS, pretty } from "@/lib/display";
 // vermilion dots read as heat. Fully interactive: hover for a label, click through to the
 // entity, and filter by category / corroboration in-browser.
 
-type P = { n: string; s: string; c: string; t: string; k: string | null; la: number; lo: number; src: number; sc: number };
+// `ap` = approximate: the geocoder could only place it at its city's centre (attributes
+// .geo_precision). Those share one spot, so they're fanned out on a small spiral around it and
+// drawn as hollow rings: the density is real, the exact position is not claimed.
+type P = { n: string; s: string; c: string; t: string; k: string | null; la: number; lo: number; src: number; sc: number; ap?: 1 };
+
+const GOLDEN = Math.PI * (3 - Math.sqrt(5));
+/** Offset the i-th point sharing a spot onto a sunflower spiral (~250 m steps). */
+function fan(la: number, lo: number, i: number): [number, number] {
+  if (i === 0) return [la, lo];
+  const r = 0.0025 * Math.sqrt(i);
+  const a = i * GOLDEN;
+  return [la + r * Math.sin(a), lo + (r * Math.cos(a)) / Math.cos((la * Math.PI) / 180)];
+}
 
 const nf = new Intl.NumberFormat("en-IN");
 
@@ -47,6 +59,7 @@ export default function IndiaMap() {
     const grp = MAP_FILTERS.find((f) => f.key === filter);
     const cats = grp?.cats ?? [];
     let shown = 0;
+    const seen = new Map<string, number>(); // spot -> points already drawn there
 
     for (const p of points) {
       if (corroborated && p.src < 2) continue;
@@ -54,19 +67,25 @@ export default function IndiaMap() {
       if (cats.length && !cats.some((c) => k.includes(c))) continue;
       shown++;
       const radius = 2.4 + Math.min(Math.sqrt(p.src), 3) * 1.5;
-      const marker = L.circleMarker([p.la, p.lo], {
+      const spot = `${p.la},${p.lo}`;
+      const nth = seen.get(spot) ?? 0;
+      seen.set(spot, nth + 1);
+      const color = p.src >= 2 ? "#ea4e1b" : "#e8743f";
+      const base = p.ap
+        ? { stroke: true, color, weight: 1.2, opacity: 0.75, fillOpacity: 0.06 }
+        : { stroke: false, fillOpacity: 0.4 };
+      const marker = L.circleMarker(fan(p.la, p.lo, nth), {
         renderer: rendererRef.current!,
         radius,
-        stroke: false,
-        fillColor: p.src >= 2 ? "#ea4e1b" : "#e8743f",
-        fillOpacity: 0.4,
+        fillColor: color,
+        ...base,
       });
-      marker.bindTooltip(`${p.n} · ${pretty(p.c)}${p.src >= 2 ? ` · ${p.src} sources` : ""}`, {
-        direction: "top",
-        offset: [0, -2],
-      });
-      marker.on("mouseover", () => marker.setStyle({ stroke: true, color: "#17140f", weight: 1.2, fillOpacity: 0.9 }));
-      marker.on("mouseout", () => marker.setStyle({ stroke: false, fillOpacity: 0.4 }));
+      marker.bindTooltip(
+        `${p.n} · ${pretty(p.c)}${p.src >= 2 ? ` · ${p.src} sources` : ""}${p.ap ? " · approximate location" : ""}`,
+        { direction: "top", offset: [0, -2] },
+      );
+      marker.on("mouseover", () => marker.setStyle({ stroke: true, color: "#17140f", weight: 1.2, opacity: 1, fillOpacity: 0.9 }));
+      marker.on("mouseout", () => marker.setStyle({ color, ...base }));
       marker.on("click", () => router.push(`/poi/${encodeURIComponent(p.s)}?city=${encodeURIComponent(p.c)}`));
       group.addLayer(marker);
     }
@@ -192,6 +211,10 @@ export default function IndiaMap() {
           <div className="flex items-center gap-1.5">
             <span className="inline-block h-2.5 w-2.5 rounded-full" style={{ background: "#ea4e1b" }} />
             dot = a place · bigger = more sources · click to open
+          </div>
+          <div className="mt-1 flex items-center gap-1.5">
+            <span className="inline-block h-2.5 w-2.5 rounded-full border" style={{ borderColor: "#e8743f" }} />
+            ring = approximate (placed at its town&apos;s centre)
           </div>
         </div>
 

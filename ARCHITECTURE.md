@@ -220,6 +220,29 @@ re-geocode; 525 destinations (874 entities) had contested anchors and were left 
 anchor is still trusted when the outside points are scatter rather than a rival place (inside ≥ 5
 and ≥ 2× the densest 50 km cluster outside) — that is what rescued Bir (15 inside, 22 scattered).
 
+**Town-centre fallbacks and approximate points (2027-01).** Each provider's first hit was taken
+without checking what it was. When a place isn't in OSM, "Harni Mahadev Temple, Bhilwara, India"
+falls back to the town, so the temple was saved at Bhilwara's centre, on top of Mansarovar Jheel
+and every other unknown Bhilwara place. 9,889 of 23,236 mapped places (43%) shared their exact
+coordinates with another place; 188 destinations sat on one "India centroid" fallback point, so
+their places had no real anchor (one point in Kerala held 50 temples from across India).
+- *Geocoder:* a hit is rejected when it is an area (city, town, district, state, postcode,
+  boundary) or carries the search's own city name. With no destination anchor the search is
+  India-wide, so the hit must also carry the place's own name. A hit within 0.4 km of the
+  destination's centre is saved but flagged `attributes.geo_precision = 'approximate'`.
+- *Repair* (`scripts/fix_stacked_coords.py`, CSV backup first): 56 non-places (dishes, sports)
+  lost their coordinates; 581 stacked points more than 150 km from their own destination, or
+  whose destination was the centroid, were cleared for a fresh geocode; the other 10,292 stacked
+  or centre points were kept and flagged approximate; the 188 centroid destinations were cleared
+  for `geocode_destinations.py`.
+- *Display:* the map keeps approximate points (the density per city is real) but draws them as
+  hollow rings fanned out on a small spiral, labelled "approximate location"; the API returns
+  `geo_precision: "approximate"` and the place page says so instead of printing coordinates.
+  `geocode_pois.py --approximate` tries to upgrade them; a miss keeps the ring.
+- *What goes on the map:* only `poi` and `activity` entities. Dishes, festivals, crafts and art
+  forms belong to a city or state through `destination_id` and the evidence that names it, not
+  to a point; they appear on city pages and in the API, never as map dots.
+
 **Why places stayed unlocated, and the fix.** 1,475 places were marked failed. Two causes:
 (1) misses got only one retry, so with 3–4 providers a place was marked failed without most of
 them ever being asked — Nominatim finds Tashiding Monastery and Kataldhar Waterfall at once;

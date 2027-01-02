@@ -224,9 +224,13 @@ export default async function PoiPage({
         {p.lat != null && p.lng != null && (
           <Reveal>
             <div className="mt-6">
-              <PoiMap lat={p.lat} lng={p.lng} name={p.name} />
+              <PoiMap lat={p.lat} lng={p.lng} name={p.name} zoom={p.geo_precision === "approximate" ? 11 : 13} />
               <div className="mt-1.5 flex items-center justify-between text-[11px] text-ink-mute">
-                <span className="font-mono">📍 {p.lat.toFixed(5)}, {p.lng.toFixed(5)}</span>
+                {p.geo_precision === "approximate" ? (
+                  <span>📍 Approximate: shown at the centre of {pretty(p.city)}; the exact spot isn&apos;t mapped yet</span>
+                ) : (
+                  <span className="font-mono">📍 {p.lat.toFixed(5)}, {p.lng.toFixed(5)}</span>
+                )}
                 <a
                   href={`https://www.openstreetmap.org/?mlat=${p.lat}&mlon=${p.lng}#map=15/${p.lat}/${p.lng}`}
                   target="_blank"

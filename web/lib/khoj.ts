@@ -51,6 +51,8 @@ export type Place = {
   country: string;
   lat: number | null;
   lng: number | null;
+  /** "approximate" = placed at its city's centre, not its own location. Absent when exact. */
+  geo_precision?: "approximate";
   sources: number;
   score: number;
   trust: Trust;

@@ -8,7 +8,10 @@ and renders/filters entirely in the browser. Regenerate this whenever the graph 
 
     python scripts/export_map_points.py
 
-Writes web/public/data/poi-points.json. Only active, geocoded entities are included.
+Writes web/public/data/poi-points.json. Only active, geocoded places (entity_type poi or
+activity) are included: dishes, festivals and crafts belong to a city, not a point. A point the
+geocoder could only place at its city's centre carries "ap": 1 (attributes.geo_precision =
+'approximate'; see scripts/fix_stacked_coords.py) and the map draws it as a hollow ring.
 
 Also writes web/data/hero-atlas.json: the homepage hero's halftone map. India (the official
 boundary, pipeline/india_boundary.py) is cut into a regular grid; each cell carries how many
@@ -73,10 +76,12 @@ def main() -> None:
             """
             select p.name, p.slug, d.slug as destination, p.entity_type, p.poi_category,
                    p.lat, p.lng, p.recommendation_score as score,
+                   (p.attributes ->> 'geo_precision') = 'approximate' as approx,
                    (select count(*) from entity_evidence ee where ee.entity_id = p.id) as sources
             from points_of_interest p
             join destinations d on d.id = p.destination_id
             where p.is_active = true and p.lat is not null and p.lng is not null
+              and p.entity_type in ('poi', 'activity')
             order by p.recommendation_score desc nulls last
             """
         )
@@ -92,7 +97,7 @@ def main() -> None:
         lngs.append(lo)
         et = r["entity_type"] or "poi"
         by_type[et] = by_type.get(et, 0) + 1
-        points.append({
+        pt = {
             "n": r["name"],
             "s": r["slug"],
             "c": r["destination"],
@@ -102,7 +107,10 @@ def main() -> None:
             "lo": lo,
             "src": int(r["sources"] or 0),
             "sc": round(float(r["score"]), 3) if r["score"] is not None else 0,
-        })
+        }
+        if r["approx"]:
+            pt["ap"] = 1  # city-level point: drawn as a hollow ring, labelled approximate
+        points.append(pt)
 
     bounds = (
         {"minLat": min(lats), "maxLat": max(lats), "minLng": min(lngs), "maxLng": max(lngs)}

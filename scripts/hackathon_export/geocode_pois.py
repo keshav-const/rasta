@@ -105,6 +105,31 @@ def _get(url: str, params: dict):
     return d
 
 
+# A result of these kinds is an area, not the place we asked for. When a temple isn't in OSM,
+# "Harni Mahadev Temple, Bhilwara, India" falls back to the town, and the temple was saved at
+# Bhilwara's centre (as was every other unknown Bhilwara place: 43% of the map sat in stacks).
+_AREA_KINDS = {"city", "town", "county", "district", "state_district", "state", "country",
+               "postcode", "region", "province", "municipality", "borough", "city_district"}
+_last_city = threading.local()  # the city of the query in flight, set by Provider.locate
+
+
+def _is_area(kind: str | None, rname: str | None) -> bool:
+    """True when the result is an administrative area, or is the search's own city."""
+    if (kind or "").lower() in _AREA_KINDS:
+        return True
+    city = getattr(_last_city, "name", "") or ""
+    return bool(rname and city and similarity(normalize(rname), normalize(city)) >= 0.85)
+
+
+def _name_ok(rname: str | None) -> bool:
+    """Without a destination anchor a search is India-wide, so the result must carry the
+    place's own name (else the first same-word hit anywhere in India wins)."""
+    want = getattr(_last_city, "poi", "") or ""
+    if getattr(_last_city, "anchored", True):
+        return True
+    return bool(rname and want and similarity(normalize(rname), normalize(_clean(want))) >= 0.6)
+
+
 def _ok(lat: float, lon: float, anchor) -> bool:
     if not _in_india(lat, lon):
         return False
@@ -119,6 +144,9 @@ def _photon(q: str, key: str = "", anchor=None) -> tuple[float, float] | None:
     d = _get("https://photon.komoot.io/api/", params)
     feats = d.get("features") if isinstance(d, dict) else None
     if feats:
+        pr = feats[0].get("properties") or {}
+        if _is_area(pr.get("type"), pr.get("name")) or not _name_ok(pr.get("name")):
+            return None
         lon, lat = feats[0]["geometry"]["coordinates"]
         if _ok(lat, lon, anchor):
             return float(lat), float(lon)
@@ -138,7 +166,12 @@ def _nominatim_like(base: str, q: str, key: str, anchor) -> tuple[float, float] 
         params["countrycodes"] = "in"
     d = _get(base, params)
     if isinstance(d, list) and d:
-        lat, lon = float(d[0]["lat"]), float(d[0]["lon"])
+        r = d[0]
+        rname = r.get("name") or (r.get("display_name") or "").split(",")[0]
+        if r.get("class") == "boundary" or _is_area(r.get("addresstype") or r.get("type"), rname) \
+                or not _name_ok(rname):
+            return None
+        lat, lon = float(r["lat"]), float(r["lon"])
         if _ok(lat, lon, anchor):
             return lat, lon
     return None
@@ -159,6 +192,9 @@ def _geoapify(q: str, key: str, anchor=None) -> tuple[float, float] | None:
     d = _get("https://api.geoapify.com/v1/geocode/search", params)
     feats = d.get("features") if isinstance(d, dict) else None
     if feats:
+        pr = feats[0].get("properties") or {}
+        if _is_area(pr.get("result_type"), pr.get("name")) or not _name_ok(pr.get("name")):
+            return None
         lon, lat = feats[0]["geometry"]["coordinates"]
         if _ok(lat, lon, anchor):
             return float(lat), float(lon)
@@ -215,6 +251,7 @@ class Provider:
         return _HOSTS.get(self.name) in _down
 
     def locate(self, name: str, city: str, anchor=None) -> tuple[float, float] | None:
+        _last_city.name, _last_city.poi, _last_city.anchored = city, name, anchor is not None
         if self.name == "wikipedia":  # one search; the title check needs name and city apart
             return _wikipedia(name, city, anchor)
         clean = _clean(name)
@@ -258,17 +295,29 @@ def build_providers() -> list[Provider]:
     return provs
 
 
-def _write_hit(poi_id, lat, lng):
+def _write_hit(poi_id, lat, lng, approximate=False):
+    """A hit on the destination's own centre is the town, not the place: keep the point (the
+    map's density stays honest) but flag it attributes.geo_precision = 'approximate'."""
     with db.connect() as c:
-        c.execute("update points_of_interest set lat=%s, lng=%s where id=%s", (lat, lng, poi_id))
+        if approximate:
+            c.execute("update points_of_interest set lat=%s, lng=%s, attributes = coalesce(attributes,"
+                      "'{}'::jsonb) || '{\"geo_precision\": \"approximate\"}'::jsonb where id=%s",
+                      (lat, lng, poi_id))
+        else:
+            c.execute("update points_of_interest set lat=%s, lng=%s, attributes = coalesce(attributes,"
+                      "'{}'::jsonb) - 'geo_precision' where id=%s", (lat, lng, poi_id))
         c.commit()
 
 
-def _mark_tried(poi_id):
+def _on_centre(poi: dict, lat: float, lng: float) -> bool:
+    return poi.get("d_lat") is not None and km(poi["d_lat"], poi["d_lng"], lat, lng) < 0.4
+
+
+def _mark_tried(poi_id, key="geo_tried"):
     with db.connect() as c:
         c.execute("update points_of_interest set attributes = "
-                  "coalesce(attributes,'{}'::jsonb) || jsonb_build_object('geo_tried', now()::text) "
-                  "where id=%s", (poi_id,))
+                  "coalesce(attributes,'{}'::jsonb) || jsonb_build_object(%s::text, now()::text) "
+                  "where id=%s", (key, poi_id))
         c.commit()
 
 
@@ -298,8 +347,10 @@ def run_round(providers: list[Provider], pois: list[dict]) -> list[dict]:
                     misses.append(poi)
                 continue
             hit = prov.locate(poi["name"], poi["city_name"] or poi["city"], poi["anchor"])
+            if hit and poi.get("approx") and _on_centre(poi, *hit):
+                hit = None  # re-geocoding an approximate point: the centre again is no upgrade
             if hit:
-                _write_hit(poi["id"], hit[0], hit[1])
+                _write_hit(poi["id"], hit[0], hit[1], approximate=_on_centre(poi, *hit))
             else:
                 with lock:
                     misses.append(poi)
@@ -316,6 +367,9 @@ def main() -> int:
     ap = argparse.ArgumentParser()
     ap.add_argument("--retry-failed", action="store_true",
                     help="also re-attempt places previously marked geo_tried")
+    ap.add_argument("--approximate", action="store_true",
+                    help="re-geocode points flagged geo_precision=approximate (city-level) instead "
+                         "of places with no coordinates; a miss keeps the approximate point")
     args = ap.parse_args()
 
     # One geocoder at a time: every wave's consolidation launches one, and two copies walk the
@@ -334,17 +388,21 @@ def main() -> int:
     providers = build_providers()
     print(f"[geocode] providers: {', '.join(p.name for p in providers)}")
 
-    where_tried = "" if args.retry_failed else "and (p.attributes ->> 'geo_tried') is null"
+    tried_key = "geo_precise_tried" if args.approximate else "geo_tried"
+    where_tried = "" if args.retry_failed else f"and (p.attributes ->> '{tried_key}') is null"
+    which = ("p.lat is not null and p.attributes ->> 'geo_precision' = 'approximate'"
+             if args.approximate else "p.lat is null")
     with db.connect() as c:
         pois = [dict(r) for r in c.execute(
             f"""select p.id, p.name, d.slug as city, d.name as city_name, d.lat as d_lat, d.lng as d_lng,
                        (d.stats -> 'geo' ->> 'radius_km')::float as d_radius
                 from points_of_interest p join destinations d on d.id = p.destination_id
-                where p.is_active = true and p.lat is null
+                where p.is_active = true and {which}
                   and p.entity_type in ('poi', 'activity') {where_tried}
                 order by p.recommendation_score desc nulls last"""
         ).fetchall()]
     for p in pois:
+        p["approx"] = args.approximate
         p["anchor"] = (p["d_lat"], p["d_lng"], p["d_radius"]) if p["d_lat"] is not None and p["d_radius"] else None
     print(f"[geocode] {len(pois)} POIs need coordinates "
           f"({sum(1 for p in pois if p['anchor'])} with a destination anchor)")
@@ -364,7 +422,7 @@ def main() -> int:
         misses = still
 
     for poi in misses:
-        _mark_tried(poi["id"])
+        _mark_tried(poi["id"], tried_key)
 
     located = len(pois) - len(misses)
     print(f"[geocode] DONE: {located}/{len(pois)} located, {len(misses)} marked tried "
