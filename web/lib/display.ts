@@ -3,7 +3,7 @@
 import type { Place } from "./khoj";
 
 export const pretty = (s: string | null | undefined) =>
-  (s ?? "").replace(/_/g, " ").replace(/\b\w/g, (c) => c.toUpperCase());
+  (s ?? "").replace(/[_-]/g, " ").replace(/\b\w/g, (c) => c.toUpperCase());
 
 export const TYPE_LABELS: Record<string, string> = {
   festival: "Festival",

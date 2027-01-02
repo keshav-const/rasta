@@ -1,10 +1,23 @@
 import type { Metadata } from "next";
 import "./globals.css";
+import { SITE_URL } from "@/lib/site";
+
+const DESCRIPTION =
+  "A provenance-first API over a multi-source cultural graph of India. Every result cites its independent sources, with a corroboration score and the date of its most recent source.";
 
 export const metadata: Metadata = {
+  metadataBase: new URL(SITE_URL),
   title: "Khoj — cultural data API for India",
-  description:
-    "A provenance-first API over a multi-source cultural graph of India. Every result cites its independent sources, with a corroboration score and the date of its most recent source.",
+  description: DESCRIPTION,
+  openGraph: {
+    type: "website",
+    siteName: "Khoj",
+    title: "Khoj — India's places & living culture, with receipts",
+    description: DESCRIPTION,
+    url: "/",
+    locale: "en_IN",
+  },
+  twitter: { card: "summary_large_image", title: "Khoj — India's places & living culture, with receipts", description: DESCRIPTION },
 };
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {

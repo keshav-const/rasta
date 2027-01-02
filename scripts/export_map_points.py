@@ -32,6 +32,7 @@ from pipeline.india_boundary import locate  # noqa: E402
 
 OUT = Path("/Users/admin/Downloads/ts/web/public/data/poi-points.json")
 ATLAS_OUT = Path("/Users/admin/Downloads/ts/web/data/hero-atlas.json")
+ATLAS_SVG = Path("/Users/admin/Downloads/ts/web/public/hero-atlas.svg")
 
 # Hero atlas grid: 0.32 degree cells over India's extent. Columns are squeezed by cos(22.5 deg)
 # (the client applies the same factor) so the country isn't stretched east-west.
@@ -67,6 +68,37 @@ def build_atlas(points: list[dict]) -> dict:
         "step": ATLAS_STEP, "lng0": ATLAS_LNG0, "lat1": ATLAS_LAT1,
         "cols": cols, "rows": rows, "entities": len(points), "cells": cells,
     }
+
+
+def write_atlas_svg(atlas: dict) -> None:
+    """Pre-render the hero halftone to one static SVG (served from public/, cached by the CDN).
+    Drawing ~3,000 <circle>s inline made the homepage HTML 1.15 MB, because React also repeats
+    them in its payload. Geometry mirrors web/app/_components/HeroAtlas.tsx (UNIT, KX)."""
+    import math
+    unit = 10
+    kx = math.cos(math.radians(22.5))
+    w, h = atlas["cols"] * unit * kx, atlas["rows"] * unit
+    waves: dict[int, list[str]] = {}
+    for c, r, n, corr in atlas["cells"]:
+        x, y = (c + 0.5) * unit * kx, (r + 0.5) * unit
+        hot = corr >= 3
+        rad = 1.1 if n == 0 else min(1.7 + math.log2(n + 1) * 0.42, 4.6)
+        op = 0.14 if n == 0 else (min(0.6 + corr * 0.03, 1) if hot else 0.3 + min(n, 12) * 0.04)
+        cls = ("h" if hot else "i") + f" o{round(op * 20)}"
+        wave = ((r * 14 + c * 4) % 1400) // 100  # staggered reveal, in 100 ms steps
+        waves.setdefault(wave, []).append(f'<circle cx="{x:.1f}" cy="{y:.0f}" r="{rad:.2f}" class="{cls}"/>')
+    css = ["circle{transform-box:fill-box;transform-origin:center;"
+           "animation:d 700ms cubic-bezier(.2,.8,.2,1) both}",
+           "@keyframes d{from{opacity:0;transform:scale(.2)}to{opacity:1;transform:scale(1)}}",
+           "@media (prefers-reduced-motion:reduce){circle{animation:none}}",
+           ".h{fill:#ea4e1b}.i{fill:#17140f}"]
+    css += [f".o{k}{{fill-opacity:{k / 20:.2f}}}" for k in range(1, 21)]
+    css += [f".w{k} circle{{animation-delay:{k * 100}ms}}" for k in sorted(waves)]
+    body = "".join(f'<g class="w{k}">{"".join(v)}</g>' for k, v in sorted(waves.items()))
+    ATLAS_SVG.write_text(
+        f'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 {w:.1f} {h}">'
+        f'<style>{"".join(css)}</style>{body}</svg>', encoding="utf-8")
+    print(f"[map] hero atlas svg -> {ATLAS_SVG} ({ATLAS_SVG.stat().st_size / 1024:.0f} KB)")
 
 
 def main() -> None:
@@ -133,6 +165,7 @@ def main() -> None:
     atlas = build_atlas(points)
     atlas["generated_at"] = payload["generated_at"]
     ATLAS_OUT.write_text(json.dumps(atlas, separators=(",", ":")), encoding="utf-8")
+    write_atlas_svg(atlas)
     print(f"[map] hero atlas: {len(atlas['cells'])} cells -> {ATLAS_OUT} ({ATLAS_OUT.stat().st_size / 1024:.0f} KB)")
 
 

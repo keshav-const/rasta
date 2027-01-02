@@ -29,7 +29,7 @@ function claimSourceHref(src: Evidence["source"], ts: number | null | undefined)
 }
 
 const pretty = (s: string | null | undefined) =>
-  (s ?? "").replace(/_/g, " ").replace(/\b\w/g, (c) => c.toUpperCase());
+  (s ?? "").replace(/[_-]/g, " ").replace(/\b\w/g, (c) => c.toUpperCase());
 
 const TYPE_LABELS: Record<string, string> = {
   festival: "Festival",
@@ -70,6 +70,7 @@ export async function generateMetadata({
   return {
     title: `${p.name} — ${pretty(p.city)} · Khoj`,
     description: `${p.name}: corroborated by ${p.trust.sources} sources across ${p.trust.platforms} platforms.`,
+    alternates: { canonical: `/poi/${encodeURIComponent(p.slug)}?city=${encodeURIComponent(p.city)}` },
   };
 }
 
@@ -82,7 +83,7 @@ function StanceTag({ stance }: { stance: string }) {
         : "text-ink-mute bg-paper border-line";
   return (
     <span className={`rounded-full border px-2 py-0.5 text-[10px] font-medium capitalize ${tone}`}>
-      {stance.replace(/_/g, " ")}
+      {stance.replace(/[_-]/g, " ")}
     </span>
   );
 }

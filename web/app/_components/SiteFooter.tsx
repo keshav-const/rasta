@@ -36,7 +36,6 @@ export function SiteFooter() {
         </div>
         <div className="mt-10 flex flex-col gap-2 border-t border-line pt-5 text-[11px] text-ink-mute sm:flex-row sm:items-center sm:justify-between">
           <span>© {new Date().getFullYear()} Khoj · provenance-first cultural data for India</span>
-          <span>Hero imagery via Wikimedia Commons</span>
         </div>
       </div>
     </footer>

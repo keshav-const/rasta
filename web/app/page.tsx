@@ -11,7 +11,10 @@ import IndiaMap from "./_components/IndiaMap";
 import { getPlace, getStats, listCities, listPlaces, type City, type Place, type PlaceDetail } from "@/lib/khoj";
 import { THEMES, platformMeta, placeTypeLabel, pretty } from "@/lib/display";
 
-export const dynamic = "force-dynamic";
+// Cached and re-rendered at most every 5 minutes (ISR) instead of on every visit: the page
+// makes ~8 API calls, and a cold Render instance made first visitors wait or see the
+// "waking up" fallback. The graph changes in batches, so 5-minute-old numbers are fine.
+export const revalidate = 300;
 
 const nf = new Intl.NumberFormat("en-IN");
 
@@ -106,6 +109,16 @@ export default async function Home() {
               />
             </Reveal>
 
+            <Reveal>
+              <div className="mt-4 flex flex-wrap items-center gap-x-5 gap-y-2 text-sm">
+                <Link href="/developers" className="font-medium text-ink underline decoration-vermilion decoration-2 underline-offset-4 hover:text-vermilion">
+                  Build with the API →
+                </Link>
+                <Link href="/map" className="text-ink-soft hover:text-ink">Open the map</Link>
+                <Link href="/developers/pricing" className="text-ink-soft hover:text-ink">Pricing</Link>
+              </div>
+            </Reveal>
+
             {/* catalogue stat row */}
             {stats && (
               <Reveal>
@@ -171,8 +184,9 @@ export default async function Home() {
                 <div className="eyebrow">Atlas</div>
                 <h2 className="mt-2 font-display text-3xl font-semibold text-ink">The graph, mapped</h2>
                 <p className="mt-1 max-w-xl text-ink-soft">
-                  Every geolocated place across India — each dot a real, source-backed entity. Filter by kind or show
-                  only the well-corroborated.
+                  Every geolocated place across India, each one source-backed. Solid dots sit at the place itself;
+                  rings are placed at their town&apos;s centre until we pin them exactly. Filter by kind or show only the
+                  well-corroborated.
                 </p>
               </div>
               <Link href="/map" className="shrink-0 text-sm font-medium text-vermilion hover:underline">
@@ -217,7 +231,9 @@ export default async function Home() {
         <Reveal>
           <div className="eyebrow">Index</div>
           <h2 className="mt-2 font-display text-3xl font-semibold text-ink">Browse destinations</h2>
-          <p className="mt-1 text-ink-soft">{cities.length}+ cities and regions across India.</p>
+          <p className="mt-1 text-ink-soft">
+            The best-covered {cities.length} of {stats ? nf.format(stats.cities) : "thousands of"} destinations across India.
+          </p>
         </Reveal>
         <div className="mt-6 grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-4">
           {cities.map((c) => (

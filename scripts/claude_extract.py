@@ -59,8 +59,10 @@ Rules that matter most:
   timestamp_seconds = 0. No claim without a quote.
 - Encyclopedia articles: stance is "mentioned" unless the text clearly praises; creator_intent
   "guide".
-- location.destination = the most specific Indian city/town/district (never "India"); the
-  state only if nothing finer is given.
+- location.destination = the most specific Indian city/town/district the TEXT names (never
+  "India"); the state only if nothing finer is given. Never supply a place the text doesn't
+  name: if it names no Indian city, district or state at all, skip the entity rather than
+  infer one (a tradition "of the Hajong people" is not evidence for Meghalaya).
 - Temples/shrines/mosques: entity_type "poi", poi_category temple / mosque / attraction
   (churches -> attraction). Festivals: entity_type "festival", poi_category null.
 - extraction_confidence (calibrated to the API extractor, so both clear the resolver's 0.70 bar

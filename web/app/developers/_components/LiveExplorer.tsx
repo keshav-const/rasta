@@ -51,7 +51,7 @@ type Place = {
 };
 
 const pretty = (s: string | null) =>
-  (s ?? "").replace(/_/g, " ").replace(/\b\w/g, (c) => c.toUpperCase());
+  (s ?? "").replace(/[_-]/g, " ").replace(/\b\w/g, (c) => c.toUpperCase());
 
 function typeLabel(p: Place): string {
   if (p.entity_type === "poi") return pretty(p.category) || "Place";

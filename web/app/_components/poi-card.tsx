@@ -32,7 +32,7 @@ export function PoiCard({ poi }: { poi: Poi }) {
         </h3>
         <div className="mt-1.5 flex items-center gap-2 font-mono text-[11px] uppercase tracking-wide text-ink-mute">
           <span className="h-1.5 w-1.5 rounded-full bg-teal" />
-          {(poi.poi_category ?? "place").replace(/_/g, " ")}
+          {(poi.poi_category ?? "place").replace(/[_-]/g, " ")}
           {poi.areas?.name ? ` · ${poi.areas.name}` : ""}
         </div>
         <p className="mt-3 line-clamp-2 min-h-[2.75rem] text-sm text-ink-soft">

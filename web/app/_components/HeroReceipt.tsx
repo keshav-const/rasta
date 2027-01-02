@@ -92,9 +92,9 @@ export default function HeroReceipt({ items, width, height }: { items: Pinned[];
             >
               <Link
                 href={`/poi/${cur.slug}?city=${encodeURIComponent(cur.city)}`}
-                className="receipt block rotate-[1.2deg] bg-paper-card px-4 pb-6 pt-3.5 font-mono text-[10.5px] leading-relaxed text-ink transition hover:rotate-0"
+                className="receipt block rotate-[1.2deg] bg-paper-card px-4 pb-6 pt-3.5 font-mono text-[11.5px] leading-relaxed text-ink transition hover:rotate-0"
               >
-                <div className="flex justify-between text-[10px] uppercase tracking-[0.18em] text-ink-mute">
+                <div className="flex justify-between text-[10.5px] uppercase tracking-[0.18em] text-ink-mute">
                   <span>Khoj · receipt</span>
                   <span>No. {String(i + 1).padStart(4, "0")}</span>
                 </div>
@@ -133,7 +133,7 @@ export default function HeroReceipt({ items, width, height }: { items: Pinned[];
           </AnimatePresence>
 
           {items.length > 1 && (
-            <div className="mt-4 flex gap-1.5 pl-1" role="group" aria-label="Choose a receipt">
+            <div className="mt-2 flex" role="group" aria-label="Choose a receipt">
               {items.map((it, k) => (
                 <button
                   key={it.slug + it.city}
@@ -141,8 +141,13 @@ export default function HeroReceipt({ items, width, height }: { items: Pinned[];
                   onClick={() => setI(k)}
                   aria-label={`Show ${it.name}`}
                   aria-current={k === i || undefined}
-                  className={`h-1.5 rounded-full transition-all ${k === i ? "w-6 bg-vermilion" : "w-1.5 bg-ink/25 hover:bg-ink/50"}`}
-                />
+                  className="group flex h-8 items-center px-1"
+                >
+                  {/* 32px-tall hit area around a 6px pill */}
+                  <span
+                    className={`block h-1.5 rounded-full transition-all ${k === i ? "w-6 bg-vermilion" : "w-1.5 bg-ink/25 group-hover:bg-ink/50"}`}
+                  />
+                </button>
               ))}
             </div>
           )}

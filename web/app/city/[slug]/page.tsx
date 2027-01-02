@@ -23,7 +23,11 @@ export async function generateMetadata({
   params: Promise<{ slug: string }>;
 }): Promise<Metadata> {
   const { slug } = await params;
-  return { title: `${pretty(slug)} — Khoj`, description: `Verified places & culture in ${pretty(slug)}.` };
+  return {
+    title: `${pretty(slug)} — Khoj`,
+    description: `Verified places & culture in ${pretty(slug)}.`,
+    alternates: { canonical: `/city/${encodeURIComponent(slug)}` },
+  };
 }
 
 export default async function CityPage({

@@ -5,8 +5,8 @@ import HeroReceipt, { type ReceiptItem } from "./HeroReceipt";
 // 0.32-degree grid cell of the official boundary (web/data/hero-atlas.json, written by
 // scripts/export_map_points.py); its size grows with the number of entities in the cell and it
 // turns vermilion where some of them are corroborated by 2+ sources. Empty cells keep a faint
-// dot so the country's shape reads. Server-rendered SVG: no image files, no client JS for the
-// map. The pinned "receipt" for a real, well-sourced place is the only interactive part.
+// dot so the country's shape reads. Pre-rendered to public/hero-atlas.svg: no client JS for
+// the map. The pinned "receipt" for a real, well-sourced place is the only interactive part.
 
 const UNIT = 10;
 const KX = Math.cos((22.5 * Math.PI) / 180); // same east-west squeeze the export assumes
@@ -18,15 +18,9 @@ export function project(lat: number, lng: number): [number, number] {
   return [((lng - atlas.lng0) / atlas.step) * UNIT * KX, ((atlas.lat1 - lat) / atlas.step) * UNIT];
 }
 
-function radius(n: number): number {
-  if (n === 0) return 1.1;
-  return Math.min(1.7 + Math.log2(n + 1) * 0.42, 4.6);
-}
-
 const nf = new Intl.NumberFormat("en-IN");
 
 export default function HeroAtlas({ items }: { items: ReceiptItem[] }) {
-  const cells = atlas.cells as [number, number, number, number][];
   const pins = items
     .filter((it) => it.lat != null && it.lng != null)
     .map((it) => ({ ...it, xy: project(it.lat!, it.lng!) }));
@@ -34,33 +28,18 @@ export default function HeroAtlas({ items }: { items: ReceiptItem[] }) {
   return (
     <figure className="relative m-0">
       <div className="relative">
-        <svg
-          viewBox={`0 0 ${ATLAS_W.toFixed(1)} ${ATLAS_H}`}
+        {/* The halftone itself is a static file (public/hero-atlas.svg, written by
+            scripts/export_map_points.py with the same geometry as project() below): ~15 KB
+            gzipped and CDN-cached, where ~3,000 inline <circle>s made the HTML 1.15 MB. */}
+        {/* eslint-disable-next-line @next/next/no-img-element */}
+        <img
+          src="/hero-atlas.svg"
+          width={Math.round(ATLAS_W)}
+          height={ATLAS_H}
           className="block h-auto w-full"
-          role="img"
-          aria-label={`Map of India drawn from ${nf.format(atlas.entities)} geocoded entities in the graph`}
-        >
-          {cells.map(([c, r, n, corr]) => {
-            const x = (c + 0.5) * UNIT * KX;
-            const y = (r + 0.5) * UNIT;
-            // vermilion only where corroboration is dense enough to mean something
-            const hot = corr >= 3;
-            const fill = hot ? "var(--color-vermilion)" : "var(--color-ink)";
-            const opacity = n === 0 ? 0.14 : hot ? Math.min(0.6 + corr * 0.03, 1) : 0.3 + Math.min(n, 12) * 0.04;
-            return (
-              <circle
-                key={`${c}-${r}`}
-                cx={x.toFixed(1)}
-                cy={y}
-                r={radius(n).toFixed(2)}
-                fill={fill}
-                fillOpacity={opacity.toFixed(2)}
-                className="atlas-dot"
-                style={{ animationDelay: `${(r * 14 + c * 4) % 1400}ms` }}
-              />
-            );
-          })}
-        </svg>
+          alt={`Map of India drawn from ${nf.format(atlas.entities)} geocoded entities in the graph`}
+          fetchPriority="high"
+        />
         <HeroReceipt items={pins} width={ATLAS_W} height={ATLAS_H} />
       </div>
 

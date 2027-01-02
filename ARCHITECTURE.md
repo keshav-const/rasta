@@ -320,6 +320,21 @@ the live API (trust/freshness recomputed per request from the fresh evidence).
 Schema changes live in `supabase/migrations/` (timestamped `.sql`), applied against the live DB.
 Both the graph tables and the API's `api_keys` table live here.
 
+### The website's snapshots and launch weight (2027-01)
+
+The Next.js site (`web/`) reads the API live, with three exceptions that are snapshots written by
+`scripts/export_map_points.py`: `web/public/data/poi-points.json` (the /map points),
+`web/data/hero-atlas.json` (grid cells for the homepage atlas) and `web/public/hero-atlas.svg`
+(that atlas pre-rendered). The hero used to draw ~3,000 inline `<circle>`s, which React repeats in
+its payload, so the homepage HTML was 1.15 MB; as one static, CDN-cached SVG it is ~15 KB gzipped
+and the HTML is ~100 KB. The homepage map fetches its 3 MB snapshot only when scrolled near the
+viewport, and the page is ISR (`revalidate = 300`) rather than rendered per visit, so a sleeping
+Render instance no longer stalls first visitors. `app/sitemap.ts` is built from the same points
+snapshot (every mapped city plus the 20k best-sourced places); `robots.ts`, the default
+`opengraph-image.tsx` (the atlas as a share card) and canonical URLs on city/place pages all take
+their origin from `web/lib/site.ts` (`NEXT_PUBLIC_SITE_URL`, set it when a custom domain goes live).
+Extraction: subagents must only use places the text names (no inferred states), see `claude_extract.py`.
+
 ---
 
 ## 9b. Batching & rate limits

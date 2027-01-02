@@ -43,6 +43,18 @@ export default function IndiaMap() {
   const [filter, setFilter] = useState("all");
   const [corroborated, setCorroborated] = useState(false);
   const [visible, setVisible] = useState(0);
+  // Nothing (Leaflet, tiles, the ~3 MB points snapshot) loads until the map nears the viewport:
+  // on the homepage it sits below the fold, and most visitors never scroll that far.
+  const [inView, setInView] = useState(false);
+  useEffect(() => {
+    const el = ref.current;
+    if (!el || inView) return;
+    const io = new IntersectionObserver((es) => es.some((e) => e.isIntersecting) && setInView(true), {
+      rootMargin: "400px",
+    });
+    io.observe(el);
+    return () => io.disconnect();
+  }, [inView]);
 
   const renderLayer = useCallback(() => {
     const L = LRef.current;
@@ -96,6 +108,7 @@ export default function IndiaMap() {
 
   // Init the map once.
   useEffect(() => {
+    if (!inView) return;
     let cancelled = false;
     (async () => {
       const L = await import("leaflet");
@@ -146,10 +159,11 @@ export default function IndiaMap() {
         mapRef.current = null;
       }
     };
-  }, [renderLayer]);
+  }, [renderLayer, inView]);
 
-  // Load the points snapshot once (lazy — it's ~1MB, so never on the server bundle).
+  // Load the points snapshot once, when the map is near the viewport.
   useEffect(() => {
+    if (!inView) return;
     let cancelled = false;
     fetch("/data/poi-points.json")
       .then((r) => (r.ok ? r.json() : Promise.reject(new Error("fetch"))))
@@ -163,7 +177,7 @@ export default function IndiaMap() {
     return () => {
       cancelled = true;
     };
-  }, [renderLayer]);
+  }, [renderLayer, inView]);
 
   // Re-render the dot layer whenever a filter changes (points/map already there).
   useEffect(() => {
